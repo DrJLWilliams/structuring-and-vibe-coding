@@ -1,6 +1,6 @@
 # Agent 11: Requirements Compliance: "Does it do what was asked?"
 
-> **ID prefix:** REQ · **Gated:** runs when written requirements exist (see Scope). Otherwise the orchestrator skips it with one header line: `Agent 11 skipped: no written requirements found`.
+> **ID prefix:** REQ · **Gated:** runs when written requirements exist (see Scope). Otherwise the orchestrator doesn't spawn it, and consolidation adds one **Info** finding instead of a silent skip: `REQ-00 No written requirements: whether the app does what was intended could not be checked. Write acceptance criteria for new features (see planning.md) so the next audit can.`
 > **Reads:** `global-rules.md`, repo profile, the requirement sources below, pack `agent-11.md` if any
 
 ## Mission

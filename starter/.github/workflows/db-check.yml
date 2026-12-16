@@ -1,0 +1,38 @@
+# Database security check (Supabase). Delete this file if you don't use Supabase.
+# The pre-commit hook checks your LOCAL database, which may have drifted (manual changes, edited or
+# half-staged migrations). This job is the authoritative check: it builds a brand-new database from
+# exactly the committed migrations and runs Supabase's security advisor on it. A local override like
+# SKIP_DB_ADVISOR=1 can't skip this. Needs the Supabase CLI 3.x as a dev dependency (npm i -D supabase).
+name: Database security
+
+on:
+  pull_request:
+    paths: ['supabase/**']
+  push:
+    branches: [main]
+    paths: ['supabase/**']
+
+permissions:
+  contents: read
+
+jobs:
+  advisor:
+    name: Clean database from migrations + security advisor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Upgrade npm
+        run: npm install -g npm@11 && npm -v
+      - run: npm ci
+      # If THIS step fails, the check could not run (a broken migration or a Docker problem):
+      # that is "unverified", not "insecure". Fix the migration error it prints.
+      - name: Build a clean database from the committed migrations
+        run: npx supabase db start
+      # If THIS step fails, the database works but has security errors (most often a table
+      # without Row Level Security). Fix: ALTER TABLE ... ENABLE ROW LEVEL SECURITY, then add policies.
+      - name: Security advisor (fails on errors)
+        run: npx supabase db advisors --type security --level error --fail-on error

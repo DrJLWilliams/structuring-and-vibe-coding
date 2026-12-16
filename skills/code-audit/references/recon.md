@@ -77,7 +77,9 @@ Record every decision in `run.json`, as `{ agent, enabled, reason }`.
 
 **Agent 11:** `auto` runs if the profile's `requirementsDocs` is non-empty, or any of `docs/plans/`, `docs/requirements/`, `docs/specs/`, `PRD*.md`, `SPEC*.md` exist. Record the sources found.
 
-**Agent 12:** `auto` runs if any of `supabase/`, `prisma/`, `drizzle/`, `migrations/`, the profile's `layout.migrationsDir`, `Dockerfile`, `vercel.json`, `netlify.toml`, `railway.*`, `fly.toml`, or `layout.server` exists. Release mode forces it on.
+**Agent 12:** `auto` evaluates the four section triggers in `agents/12-release-readiness.md` (data integrity, privacy, production, metered services) and runs the agent with the sections that fired; record each section's trigger evidence. Release mode forces every section on.
+
+**No requirements found (Agent 11 off):** add `{ agent: 11, enabled: false, reason: "no written requirements", infoFinding: "REQ-00" }` so consolidation emits the Info finding.
 
 **E2E:** this skill does not run end-to-end suites. Agent 1D counts e2e test cases statically, and Agent 5 reviews them for honesty; neither starts servers or runs them.
 

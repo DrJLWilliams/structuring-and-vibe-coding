@@ -43,6 +43,8 @@ then **allow**. The starter file:
   CI workflows, `.npmrc`, `knip.json`, `CLAUDE.md`, `AGENTS.md`, the rule files and this settings
   file. An AI that hits a failing check can't quietly loosen it (see
   [`agent-integrity.md`](../agent-rules/rules/agent-integrity.md));
+- **runs an end-of-turn check** (a `Stop` hook): when the AI says it's finished, the files it changed
+  are linted and the project is typechecked, and any error sends it back to work;
 - **turns on the Bash sandbox** (`"sandbox": {"enabled": true}`) on macOS, Linux and WSL2, which
   isolates commands' filesystem and network access. It isn't available on native Windows; use WSL2.
 
@@ -56,8 +58,11 @@ The hook blocks the commit on lint errors, type errors or failing tests. When a 
 is staged, it applies it to your **local** Supabase stack (never the hosted project) and runs the
 security advisor on the result, which flags tables without row-level security and functions with
 unsafe settings. If the check can't run, the commit is blocked as **unverified** rather than waved
-through; a human can override with `SKIP_DB_ADVISOR=1`, and the AI is denied that override. Not on
-Supabase? Swap in your database's equivalent or delete that step.
+through. `SKIP_DB_ADVISOR=1` overrides it; the AI's permission rules deny that override, but an
+environment variable can't prove a human set it. So the authoritative check runs in CI
+(`db-check.yml`): it builds a brand-new database from exactly the committed migrations and runs the
+advisor there, separating "couldn't run" from "found a problem". Not on Supabase? Swap in your
+database's equivalent or delete that step and that workflow.
 
 ## 4. Secret scanning
 
@@ -80,8 +85,11 @@ the key has already left your machine.
 - **Dependabot** opens grouped weekly PRs for minor and patch updates.
 - **`npm audit` blocks CI** on high or critical advisories in production dependencies, and reports
   (without blocking) on dev tools. When no fix exists yet, pin a patched transitive version with
-  `overrides` in `package.json`, or record a dated, human-approved exception in your posture file.
-  Never silence it with `continue-on-error`.
+  `overrides` in `package.json`, or add a dated, human-approved entry to `audit-exceptions.json`
+  (`scripts/audit-gate.mjs` honors it until it expires, then fails again). Never silence it with
+  `continue-on-error`.
+- **CI upgrades npm and runs `npm run test:guardrails`**, which fails if the installed npm is too old
+  to enforce `.npmrc`. A setting npm ignores is no protection at all.
 - **Rule:** the AI asks before adding a dependency, and says why the standard library or an existing
   dependency won't do.
 

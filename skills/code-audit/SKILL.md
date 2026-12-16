@@ -59,8 +59,8 @@ description: Portable multi-agent code audit for any repo. It spawns parallel sp
 `*` = gated agents. Each runs when the profile says `on`, or says `auto` and recon finds what it needs. Otherwise it is skipped with **one line** in the report header, never an error or an empty section:
 
 - **Agent 2** (business-rule correctness) and **Agent 6** (oracle): `auto` runs when recon detects finance signals, **or** the profile lists `layout.engineDirs`, **or** the profile's *Critical outputs* section is filled in. Any app with business rules (pricing, scheduling, eligibility, inventory, grading) qualifies, not only finance. Skip line: `Agents 2/6 skipped: no calculation or business-rule code identified (see run.json)`.
-- **Agent 11** (requirements): `auto` runs when written requirements exist (see its agent file). Skip line: `Agent 11 skipped: no written requirements found`.
-- **Agent 12** (release readiness): `auto` runs when recon finds a database, migrations or deploy config. Skip line: `Agent 12 skipped: no database or deploy config`.
+- **Agent 11** (requirements): `auto` runs when written requirements exist (see its agent file). When it doesn't run, consolidation records one **Info** finding (`REQ-00`), not a silent skip: nobody could check the app against what was intended.
+- **Agent 12** (release readiness): each of its four sections (data integrity, privacy, production, metered services) has its own trigger, so apps without a database still get the privacy or cost checks they need. Skip line only when none trigger.
 
 **Small projects:** set `agents.*: off` in the profile for anything that doesn't fit (a weekend tool doesn't need Agent 12). The audit is meant to be comprehensive but selectively enforced.
 

@@ -52,7 +52,7 @@ read bulletproof-react's own [project structure guide](https://github.com/alan22
 | Coding before understanding the problem | Written plan with acceptance criteria and scope before any non-trivial change | `agent-rules/rules/planning.md` |
 | The AI "fixing" a failure by weakening the check | Never disable rules, skip tests or edit expected values without approval; guardrail files need approval to edit | `agent-rules/rules/agent-integrity.md` + `starter/.claude/settings.json` |
 | Business rules changed quietly | Formulas, rounding and defaults are decisions, not implementation details | `agent-rules/rules/agent-integrity.md` |
-| "Done!" with nothing run | Evidence-based completion report | `agent-rules/rules/agent-integrity.md` |
+| "Done!" with nothing run | End-of-turn lint and typecheck that sends the AI back on errors; evidence-based completion report | `starter/.claude/hooks/end-of-turn-check.sh` + `agent-rules/rules/agent-integrity.md` |
 | Code dumped anywhere | Feature folders (auto-discovered), with cross-feature imports blocked by lint | `agent-rules/rules/architecture.md` + ESLint |
 | Over-engineering | "Three similar lines beat a premature abstraction" | `agent-rules/rules/dont-over-engineer.md` |
 | Type errors reaching main | Typecheck in the hook and in CI | `starter/.husky/pre-commit` |
@@ -62,6 +62,7 @@ read bulletproof-react's own [project structure guide](https://github.com/alan22
 | Shipping an app nobody can verify | Publish the source, run the repo auditor on it yourself, and invite users to do the same | `docs/security.md` section 6 |
 | Missing auth, cross-user data leaks, injection | App-security baseline the AI reads, plus a periodic deep audit | `agent-rules/rules/security.md` + `skills/code-audit/` Agent 8 |
 | The AI reading `.env` or force-pushing | Claude Code deny/ask permission rules | `starter/.claude/settings.json` |
+| Guardrails that silently check nothing | A self-test that proves every guardrail fires, run at setup and in CI | `starter/scripts/test-guardrails.mjs` (`npm run test:guardrails`) |
 | Dead code piling up | Knip report on every PR | `starter/knip.json` |
 | Fixes that vanish | Stage by filename, check git history before re-solving | `agent-rules/rules/git-discipline.md` |
 | The same bug fixed twice | Log it first, look for the shared root cause | `agent-rules/rules/bug-intake.md` |
@@ -83,7 +84,7 @@ The guardrails cover the whole life of a change, not just the moment code gets w
 
 **Let your AI do it (recommended).** In Claude Code, Cursor or Codex, inside your project, say:
 
-> Read `SETUP-FOR-AI.md` from github.com/&lt;owner&gt;/structuring-and-vibe-coding and set it up in this repo.
+> Read `SETUP-FOR-AI.md` from github.com/DrJLWilliams/structuring-and-vibe-coding and set it up in this repo.
 
 [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) walks the assistant through inspecting your repo, installing
 everything, proving each guardrail actually fails when it should, and reporting back before any
@@ -121,6 +122,10 @@ says "stop and ask".
 
 Issues and pull requests are welcome, especially guardrails for other stacks and stories of what went
 wrong without one. Please keep examples free of real company names, keys and internal URLs.
+
+Changed something in `starter/`? Run `tools/try-starter.sh`: it installs the starter into a brand-new
+Vite app exactly as `SETUP-FOR-AI.md` describes and runs the guardrail self-test. CI runs it on every
+change and weekly, so new releases of Vite, ESLint, TypeScript or npm can't quietly break the guide.
 
 ## License
 

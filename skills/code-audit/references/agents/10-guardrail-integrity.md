@@ -11,10 +11,16 @@ the product code.
 ## Baseline
 - If `docs/guardrail-baseline.md` exists, compare every count and rule level in it to today's config.
   Anything that got **worse** (a rule downgraded, a count up, a threshold lowered) is a finding.
+- **The baseline is itself guarded.** Compare it with the version on the default branch
+  (`git show origin/main:docs/guardrail-baseline.md`, or the last commit that a human approved). If the
+  baseline was edited in the same change as the config it describes, or loosened without a recorded
+  approver, that is a finding: otherwise an AI can weaken a rule and its baseline together.
 - Use git history for the guardrail files (`git log -p --since="<90 days or profile window>" -- <files>`):
   `eslint.config.*`, `tsconfig*.json`, `.husky/*`, `.github/workflows/*`, `.claude/settings*.json`,
   `.npmrc`, `knip.json`, `vitest.config.*`, `jest.config.*`, `.gitleaks*`, `CLAUDE.md`, `AGENTS.md`,
-  `.claude/rules/**`. Note who changed what, and whether the commit message explains why.
+  `.claude/rules/**`, `.claude/hooks/**`, `audit-exceptions.json`, `docs/guardrail-baseline.md`, and in
+  `package.json` the `scripts`, `lint-staged`, `allowScripts`, `overrides` and dependency sections,
+  plus the lockfile. Note who changed what, and whether the commit message explains why.
 
 ## What to find
 
@@ -37,8 +43,8 @@ the product code.
 **B. Checks that silently check nothing**
 8. Run each guardrail command from the profile (`commands.lint`, typecheck, tests) **only if** it is
    read-only, and confirm it actually inspects files. Known traps: `tsc --noEmit` against a
-   references-only `tsconfig.json`; `import/no-restricted-paths` without an `import/resolver` for
-   `.ts`/`.tsx`; an empty domain list; a glob that matches no files; JSON parsing wrapped in
+   references-only `tsconfig.json`; an import-boundary rule (`no-restricted-paths`) without a resolver
+   that understands `.ts`/`.tsx`; an empty domain list; a glob that matches no files; JSON parsing wrapped in
    `catch { 0 }`.
 9. Architecture zones that don't cover every folder under the domains directory.
 
@@ -63,20 +69,36 @@ the product code.
     need; `pull_request_target` with checkout of untrusted code.
 18. Abandoned dependencies: no release in 2+ years **and** used in a critical path (cite the import).
 
+## Grade every guardrail
+For each guardrail you examine, give one status. Never report a guardrail as working because its
+config exists.
+
+| Status | Meaning |
+|---|---|
+| **Verified** | You saw it fire: a check you ran failed on a known-bad input, or `npm run test:guardrails` passed for it |
+| **Configured, unverified** | The config is there, but you couldn't run anything to prove it works |
+| **Ineffective** | Configured, but it can't catch anything (see section B) |
+| **Missing** | Not set up |
+| **Exempted** | Deliberately turned off, with a recorded reason and approver |
+
+If the repo has `scripts/test-guardrails.mjs`, run `npm run test:guardrails` (it only writes and
+deletes throwaway files under `src/`) and use its PASS/FAIL lines as evidence.
+
 ## Ignore
 - Code quality inside product files (agents 1A–1D).
 - Whether individual tests are well written (Agent 5).
 - Vulnerability exploitability (Agent 8).
 
 ## Categories
-Weakened Check · Silent Check · Bypass · Excess Agent Permission · Unsafe Instruction Source · Dependency Policy Gap · Unpinned Supply Chain
+Weakened Check · Silent Check · Bypass · Unguarded Baseline · Excess Agent Permission · Unsafe Instruction Source · Dependency Policy Gap · Unpinned Supply Chain
 
 ## Per finding
 Use the global format, plus: **guardrail affected**, **evidence** (file:line, or commit sha + date),
 **what it now lets through**, and **the fix** (restore, document with approval, or tighten).
 
 ## Summary
-1. Guardrails that are weaker than the baseline (or than the repo's own rules say).
+1. Guardrail status table: every guardrail with its status (verified, unverified, ineffective, missing, exempted).
+1b. Guardrails that are weaker than the baseline (or than the repo's own rules say).
 2. Guardrails that check nothing today.
 3. Top 5 agent-permission risks.
 4. Dependency policy gaps.

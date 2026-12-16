@@ -14,8 +14,9 @@ Small, obvious fixes (a typo, one failing test, a lint error) don't need one. Wh
 
 ## What the plan contains
 
-Keep it short: a few lines per heading. Save it in `docs/plans/<yyyy-mm-dd>-<topic>.md` or in the
-pull request description.
+Keep it short: a few lines per heading. Save it in `docs/plans/<yyyy-mm-dd>-<topic>.md` (preferred:
+the requirements audit reads that folder to check the finished code against your acceptance
+criteria) or in the pull request description.
 
 1. **Problem:** what's wrong or missing, and who it affects.
 2. **Done looks like:** acceptance criteria the human can check. Include edge cases (empty, huge,

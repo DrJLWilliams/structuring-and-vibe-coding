@@ -1,7 +1,8 @@
 # Starter kit: hooks, lint rules and CI
 
 Copy-in configuration for a **TypeScript + React** repo (Vite, Next.js or similar).
-Tested on a fresh `npm create vite@latest -- --template react-ts` app in December 2026.
+Tested on a fresh `npm create vite@latest -- --template react-ts` app (Vite 8) in December 2026, with
+ESLint 10, TypeScript 5.9, Vitest 5 and npm 11.21. `tools/try-starter.sh` repeats that test; CI runs it weekly.
 
 | File | What it does |
 |---|---|
@@ -13,31 +14,46 @@ Tested on a fresh `npm create vite@latest -- --template react-ts` app in Decembe
 | `.github/workflows/ci.yml` | Same checks in CI, plus a build and `npm audit` |
 | `.github/workflows/gitleaks.yml` | Fails a push or PR that contains a secret |
 | `.github/workflows/knip.yml` | Dead-code report on every PR (non-blocking) |
+| `.github/workflows/db-check.yml` | Supabase only: builds a clean database from your committed migrations in CI and runs the security advisor (the authoritative check; the hook's local one is a fast preview) |
+| `scripts/test-guardrails.mjs` | `npm run test:guardrails`: proves every guardrail actually fires, using throwaway files. Run it after any upgrade; CI runs it on every push |
+| `scripts/audit-gate.mjs` | The CI dependency audit: blocks high/critical advisories in production packages unless `audit-exceptions.json` has a dated, approved, unexpired exception |
 | `.github/dependabot.yml` | Weekly grouped updates for npm packages and the SHA-pinned GitHub Actions |
 | `.npmrc` | Supply-chain policy: skip package versions under 7 days old, registry-only dependencies (npm 11.10+ / Node 24) |
-| `.claude/settings.json` | Claude Code permissions: deny reading `.env` and keys, ask before commit, push, installs and deploys |
+| `.claude/settings.json` | Claude Code permissions: deny reading `.env` and keys, ask before commit, push, installs, deploys and guardrail edits; sandbox on; registers the end-of-turn check |
+| `.claude/hooks/end-of-turn-check.sh` | When the AI finishes a turn, lints the files it changed and runs the typecheck; on errors it sends the AI back to fix them instead of saying "done" |
 
 All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can't change what runs. See [`../docs/security.md`](../docs/security.md) for how these fit with the other security layers.
 
 ## Install (about 10 minutes)
 
-1. **Install the tools:**
+1. **Supply-chain policy first.** Check `npm -v` is 11.16 or later (`npm install -g npm@11` if not).
+   Brand-new project with no `package-lock.json` yet? Run `npm install` once so the template's own
+   packages get locked (fresh templates often need versions from the last few days, which the 7-day
+   rule refuses). Then copy `.npmrc` into your repo root.
+2. **Install the tools:**
 
    ```bash
-   npm install -D eslint@9 @eslint/js@9 globals typescript-eslint \
-     eslint-plugin-import eslint-plugin-jsx-a11y eslint-plugin-react \
-     eslint-plugin-react-hooks eslint-plugin-react-refresh eslint-plugin-sonarjs \
-     eslint-config-prettier prettier vitest husky lint-staged knip
+   npm install -D eslint@10 @eslint/js@10 globals typescript-eslint \
+     eslint-plugin-import-x eslint-import-resolver-typescript @eslint-react/eslint-plugin \
+     eslint-plugin-jsx-a11y-x eslint-plugin-react-hooks eslint-plugin-react-refresh \
+     eslint-plugin-sonarjs eslint-config-prettier prettier vitest husky lint-staged knip
    ```
 
-   > **TypeScript 7 note (Dec 2026):** `typescript-eslint` supports TypeScript up to 6.0.x.
-   > New Vite templates now ship TypeScript 7, and `npm install` will refuse with a peer-dependency error.
-   > Until `typescript-eslint` catches up, add `typescript@~5.9` to the command above.
+   > **TypeScript 7 note (Dec 2026):** `typescript-eslint` supports TypeScript up to 6.0.x, and new
+   > Vite templates ship TypeScript 7. In a **new** project, add `typescript@~5.9` to the command above
+   > (the stack this guide is tested on). In an **existing** project, don't downgrade your compiler:
+   > use the hook, CI, rules and audits now, and add the lint config once `typescript-eslint` supports TS 7.
 
-2. **Copy the files** in this folder into your repo root (keep the folder structure).
-3. **Merge `package.fragment.json`** into your `package.json` (`scripts` and `lint-staged`), then delete the fragment.
-4. **Turn on the hook:** `npm run prepare` (this runs `husky`, which wires `.husky/pre-commit` into git).
-5. **Run everything once** and fix what it finds:
+   > **Why ESLint 10 and these plugin names?** ESLint 9 reached end of life on August 6, 2026 (no more
+   > security fixes). `eslint-plugin-import`, `eslint-plugin-react` and `eslint-plugin-jsx-a11y` don't
+   > support ESLint 10, so the config uses their maintained replacements: `eslint-plugin-import-x`,
+   > `@eslint-react/eslint-plugin` and `eslint-plugin-jsx-a11y-x`. `npm run test:guardrails` proves the
+   > rules still fire.
+
+3. **Copy the other files** in this folder into your repo root (keep the folder structure).
+4. **Merge `package.fragment.json`** into your `package.json` (`scripts` and `lint-staged`), then delete the fragment.
+5. **Turn on the hook:** `npm run prepare` (this runs `husky`, which wires `.husky/pre-commit` into git).
+6. **Run everything once** and fix what it finds:
 
    ```bash
    npx eslint . --fix
@@ -46,8 +62,9 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
    npx knip
    ```
 
-6. **Domains are automatic.** `eslint.config.js` reads the folder names under `src/domains/`. If you use `src/features/`, change `DOMAINS_DIR` and the zone paths.
-7. **Approve install scripts.** `.npmrc` sets `strict-allow-scripts=true`, so the first `npm install` fails until you review packages that run install scripts: `npm approve-scripts --allow-scripts-pending` lists them, `npm approve-scripts <name>` approves one. Vite projects usually need `esbuild`.
+7. **Domains are automatic.** `eslint.config.js` reads the folder names under `src/domains/`. If you use `src/features/`, change `DOMAINS_DIR` and the zone paths.
+8. **Approve install scripts.** `.npmrc` sets `strict-allow-scripts=true`, so the first `npm install` fails until you review packages that run install scripts: `npm approve-scripts --allow-scripts-pending` lists them, `npm approve-scripts <name>` approves one. If it lists nothing (true for a fresh Vite 8 app), there's nothing to approve.
+9. **Prove it works:** `npm run test:guardrails`. Every line should say PASS.
 
 ## Adding this to an existing, messy repo
 
@@ -66,11 +83,13 @@ config change.
 - **`tsc --noEmit` can silently check nothing.** If your `tsconfig.json` only has `"references"`
   (the Vite default), plain `tsc --noEmit` exits 0 even with type errors. That's why the hook calls
   `npm run typecheck`, which runs `tsc -b --noEmit`.
-- **The architecture rule can silently check nothing.** `eslint-plugin-import` only resolves `.js` by
-  default, so in a TypeScript repo `import/no-restricted-paths` skips every import it can't resolve and
-  reports zero violations. The starter sets an `import/resolver` for `.ts`/`.tsx`. If you use path
-  aliases, install `eslint-import-resolver-typescript` and switch to `{ typescript: true }`. Test it once:
-  make one feature import another and confirm the lint fails.
+- **The architecture rule can silently check nothing.** Without a resolver that understands TypeScript,
+  `no-restricted-paths` skips every import it can't resolve and reports zero violations. The starter
+  sets `eslint-import-resolver-typescript`, which also reads your tsconfig path aliases.
+  `npm run test:guardrails` checks all three boundaries for you.
+- **Every guardrail above has failed silently for someone.** That's why `npm run test:guardrails`
+  exists, and why CI runs it on every push: an ESLint, TypeScript or npm upgrade can quietly switch a
+  check off, and this catches it.
 - **Long E2E suites don't belong in pre-commit.** Ours started timing out and the step had to be
   turned off. Keep pre-commit to things that finish in well under a minute, and run E2E in CI or by hand.
 - **`--no-verify` is a smell.** If your AI assistant keeps suggesting it, tell it no. CI runs the

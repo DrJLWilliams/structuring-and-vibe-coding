@@ -1,6 +1,13 @@
 # Agent 12: Release Readiness: data integrity, privacy and production
 
-> **ID prefix:** REL · **Gated:** `agents.releaseReadiness` = `on` | `off` | `auto` (default). `auto` runs when recon finds a database, migrations or deploy configuration (`supabase/`, `prisma/`, `migrations/`, `drizzle/`, `Dockerfile`, `vercel.json`, `netlify.toml`, `railway.*`, `fly.toml`, server code). Otherwise one header line: `Agent 12 skipped: no database or deploy config`.
+> **ID prefix:** REL · **Gated per section:** `agents.releaseReadiness` = `on` | `off` | `auto` (default). With `auto`, each section below runs only when its own trigger is found, so a browser extension with analytics gets the privacy section even with no database. Release mode forces every section on. If no section triggers: one header line, `Agent 12 skipped: no storage, personal data, deployment or metered services found`. List at the top of your section which parts ran and why.
+
+| Section | Runs when recon or a quick grep finds |
+|---|---|
+| **A. Data integrity** | a database, migrations, ORM, file writes, IndexedDB/localStorage persistence, imports or exports |
+| **B. Privacy** | auth, user or customer records, analytics or telemetry, error reporting, logging of request data, uploads, AI provider calls, any outbound data transmission |
+| **C. Production** | deploy config (`Dockerfile`, `vercel.json`, `netlify.toml`, `railway.*`, `fly.toml`), server code, packaging (Electron, extension manifest, app store config) or release workflows |
+| **D. Metered services** | paid API or AI SDKs (OpenAI, Anthropic, OCR, maps, SMS, email), scheduled jobs or cron, usage-billed cloud resources |
 > **Reads:** `global-rules.md`, repo profile, `docs/security-posture.md` if present, pack `agent-12.md` if any
 
 ## Mission
@@ -44,12 +51,22 @@ without anyone noticing?** Static review only: never contact a deployed app, dat
 16. Rollback: can the last deploy be reverted, and do migrations allow it?
 17. Third-party limits: rate limits and quotas of external APIs not handled.
 
+**D. Metered services** (only when section D triggers)
+18. Trace paid API calls, AI inference, scheduled processing and usage-billed resources. Look for
+    unnecessary repeated work (reprocessing unchanged inputs, re-fetching unchanged data), unbounded
+    usage (no input/output limits on AI calls, no caps on loops or batch sizes), retries without
+    limits, and costs that multiply with users, records or run frequency. Example: a nightly job that
+    sends every stored document to a paid OCR service, including ones that haven't changed.
+    Report only concrete, code-supported exposure, and quantify volume where the code allows (calls per
+    run, runs per day). **Never invent prices** or recommend speculative optimizations. Ignore minor
+    inefficiencies.
+
 ## Ignore
 - Exploitable security vulnerabilities (Agent 8) and auth logic (Agent 8 / 7). Cross-reference instead.
 - Performance tuning unless it causes failures.
 
 ## Categories
-Partial Write · Duplicate Write · Lost Update · Unsafe Migration · Unrecoverable Delete · No Tested Restore · Data Leak to Logs · Data Leak to Third Party · Client-Side Exposure · Over-Broad Export · Retention Gap · Env Drift · Unhandled Failure · No Observability · No Rollback
+Uncontrolled Cost · Partial Write · Duplicate Write · Lost Update · Unsafe Migration · Unrecoverable Delete · No Tested Restore · Data Leak to Logs · Data Leak to Third Party · Client-Side Exposure · Over-Broad Export · Retention Gap · Env Drift · Unhandled Failure · No Observability · No Rollback
 
 ## Per finding
 Use the global format, plus: **data or flow affected**, **failure scenario** (what a user would see),
@@ -60,4 +77,5 @@ Use the global format, plus: **data or flow affected**, **failure scenario** (wh
 2. Top 5 privacy leaks (source → sink).
 3. Production readiness checklist: error reporting, alerting, health check, env validation, rollback,
    tested restore (each yes / no / unknown).
-4. Ship / ship-with-fixes / don't-ship recommendation, with the blocking items.
+4. Metered-service exposure (if section D ran): each paid call path, how often it runs, and what multiplies it.
+5. Ship / ship-with-fixes / don't-ship recommendation, with the blocking items.

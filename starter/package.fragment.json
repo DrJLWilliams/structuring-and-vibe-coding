@@ -8,9 +8,13 @@
     "format": "prettier --write src/",
     "format:check": "prettier --check src/",
     "find:deadcode": "knip",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:guardrails": "node scripts/test-guardrails.mjs"
   },
   "lint-staged": {
-    "src/**/*.{js,jsx,ts,tsx}": ["prettier --write", "eslint --quiet"]
+    "src/**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --quiet"
+    ]
   }
 }

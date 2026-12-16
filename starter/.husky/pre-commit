@@ -21,30 +21,34 @@ fail() {
 }
 
 # 1. Lint + format only the files you staged (fast). Config: "lint-staged" in package.json.
-step "1/4 ESLint + Prettier on staged files"
+step "Lint: ESLint + Prettier on staged files"
 npx lint-staged || fail "ESLint errors in staged files." "Fix them, or try: npx eslint <file> --fix"
 
 # 2. Typecheck the whole project. Test runners strip types, so type errors
 #    would otherwise slip through and only fail later in CI.
 #    Uses the "typecheck" script (tsc -b --noEmit). Plain `tsc --noEmit` checks
 #    NOTHING in projects whose tsconfig.json only lists "references" (the Vite default).
-step "2/4 TypeScript typecheck"
+step "Typecheck: TypeScript"
 npm run --silent typecheck || fail "TypeScript errors." "Run: npm run typecheck"
 
 # 3. Unit tests. Keep this suite fast (seconds, not minutes) so nobody is tempted to skip it.
-step "3/4 Unit tests"
-npx vitest run --reporter=dot || fail "Unit tests failed." "Run: npx vitest run"
+step "Tests: unit tests"
+npx vitest run --reporter=dot --passWithNoTests || fail "Unit tests failed." "Run: npx vitest run"
 
+# >>> SUPABASE (delete from here to "<<< SUPABASE" if you don't use Supabase)
 # 4. Database security (Supabase): only when migration files are staged.
 #    Applies pending migrations to your LOCAL Supabase stack (never the hosted project), then runs the
 #    security advisor against the result, so the check sees the migration you are committing.
 #    Blocks on security ERRORS (most often a new table without Row Level Security).
 #    If the check can't run (Docker or the local stack is down), the commit is BLOCKED as unverified:
-#    start the stack with `npx supabase start`, or, as a human decision, commit with SKIP_DB_ADVISOR=1.
-#    An AI assistant must never set SKIP_DB_ADVISOR itself.
+#    start the stack with `npx supabase start`, or commit with SKIP_DB_ADVISOR=1.
+#    SKIP_DB_ADVISOR is an override, not proof that a human chose it: the AI's permission rules deny it,
+#    but nothing can verify who typed it. That's why .github/workflows/db-check.yml repeats this check
+#    on a clean database in CI, where no local override applies. Your local database can also drift
+#    from the committed migrations; CI is the check that counts.
 #    Needs Supabase CLI 3.x. Not using Supabase? Delete this block or swap in your database's equivalent.
 if git diff --cached --name-only -- 'supabase/migrations/*.sql' | grep -q .; then
-  step "4/4 Supabase security advisor (migrations staged)"
+  step "Database: Supabase security advisor (migrations staged)"
   if [ "${SKIP_DB_ADVISOR:-}" = "1" ]; then
     echo "WARNING: SKIP_DB_ADVISOR=1. The staged migration was NOT security-checked."
   else
@@ -59,6 +63,7 @@ if git diff --cached --name-only -- 'supabase/migrations/*.sql' | grep -q .; the
     echo "Supabase security advisor: 0 errors"
   fi
 fi
+# <<< SUPABASE
 
 echo ""
 echo "All checks passed."

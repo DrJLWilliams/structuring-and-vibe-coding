@@ -36,4 +36,4 @@ included here; each is under its own license.
 
 - [buddhika886/ai-dev-guardrails](https://github.com/buddhika886/ai-dev-guardrails) (MIT): the
   ideas of an npm `.npmrc` supply-chain policy, Claude Code ask-before-commit/push permission rules,
-  and SHA-pinned GitHub Actions. The files here were written independently.
+  an end-of-turn check hook, and SHA-pinned GitHub Actions. The files here were written independently.

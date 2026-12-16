@@ -1,12 +1,13 @@
-// Anti-spaghetti ESLint config for TypeScript + React (ESLint 9 flat config).
+// Anti-spaghetti ESLint config for TypeScript + React (ESLint 10 flat config).
 // Every rule below exists to stop a specific way AI-written code rots.
 // Start with these as warnings if you are adding them to an existing repo,
 // then promote to 'error' as the count reaches zero.
 import js from '@eslint/js'
 import globals from 'globals'
-import importPlugin from 'eslint-plugin-import'
-import jsxA11y from 'eslint-plugin-jsx-a11y'
-import react from 'eslint-plugin-react'
+import { importX } from 'eslint-plugin-import-x'
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
+import eslintReact from '@eslint-react/eslint-plugin'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import sonarjs from 'eslint-plugin-sonarjs'
@@ -60,18 +61,16 @@ export default defineConfig([
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
-    plugins: { react, sonarjs, import: importPlugin, 'jsx-a11y': jsxA11y },
+    plugins: { '@eslint-react': eslintReact, sonarjs, 'import-x': importX, 'jsx-a11y-x': jsxA11y },
     languageOptions: {
       ecmaVersion: 'latest',
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true }, sourceType: 'module' },
     },
     settings: {
-      react: { version: 'detect' },
-      // Without a resolver that knows .ts/.tsx, eslint-plugin-import can't resolve TypeScript
-      // imports and the boundary rule below silently checks NOTHING. If you use path aliases
-      // (@shared/*), install eslint-import-resolver-typescript and use { typescript: true } here.
-      'import/resolver': { node: { extensions: ['.js', '.jsx', '.ts', '.tsx'] } },
+      // Without a resolver that understands TypeScript, the boundary rule below can't resolve
+      // imports and silently checks NOTHING. This one also reads tsconfig path aliases (@shared/*).
+      'import-x/resolver-next': [createTypeScriptImportResolver()],
     },
     rules: {
       // -- File and function size: the #1 spaghetti signal --------------------
@@ -91,7 +90,7 @@ export default defineConfig([
       'sonarjs/no-duplicate-string': ['warn', { threshold: 5 }],
       'sonarjs/no-collapsible-if': 'warn',
       'sonarjs/prefer-immediate-return': 'warn',
-      'import/no-duplicates': 'error',
+      'import-x/no-duplicates': 'error',
 
       // -- Production readiness ------------------------------------------------
       'no-console': ['warn', { allow: ['error'] }],
@@ -116,26 +115,26 @@ export default defineConfig([
       '@typescript-eslint/consistent-type-imports': ['warn', { prefer: 'type-imports' }],
 
       // -- React ---------------------------------------------------------------
-      'react/jsx-key': 'error',
-      'react/no-array-index-key': 'warn',
-      'react/jsx-no-target-blank': 'error',
-      'react/jsx-no-constructed-context-values': 'warn',
+      '@eslint-react/no-missing-key': 'error',
+      '@eslint-react/no-array-index-key': 'warn',
+      '@eslint-react/dom-no-unsafe-target-blank': 'error',
+      '@eslint-react/no-unstable-context-value': 'warn',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
 
       // -- Accessibility (as warnings so you can fix incrementally) -------------
       ...Object.fromEntries(
-        Object.entries(jsxA11y.flatConfigs.recommended.rules).map(([rule, cfg]) => [
+        Object.entries(jsxA11y.configs.recommended.rules).map(([rule, cfg]) => [
           rule,
           Array.isArray(cfg) ? ['warn', ...cfg.slice(1)] : 'warn',
         ])
       ),
 
       // -- Imports and architecture ----------------------------------------------
-      'import/first': 'error',
-      'import/newline-after-import': 'warn',
-      'import/no-restricted-paths': ['error', { zones: domainZones }],
+      'import-x/first': 'error',
+      'import-x/newline-after-import': 'warn',
+      'import-x/no-restricted-paths': ['error', { zones: domainZones }],
     },
   },
 

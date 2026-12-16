@@ -21,21 +21,26 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
+      # The .npmrc supply-chain policy needs npm 11.16+. Node 24 may bundle an older npm 11,
+      # and an option npm doesn't know is silently ignored. Upgrade first, then install.
+      - name: Upgrade npm
+        run: npm install -g npm@11 && npm -v
       - run: npm ci
+      - name: Guardrail self-test (do the checks below actually check anything?)
+        run: npm run test:guardrails
       - name: Lint
         run: npx eslint . --quiet
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests
-        run: npx vitest run
+        run: npx vitest run --passWithNoTests
       - name: Build
         run: npm run build
       # Blocks on high or critical advisories in the packages your users actually run.
       # No fix available yet? Don't add continue-on-error. Pin a patched version with
-      # "overrides" in package.json, or record a dated exception (package, advisory,
-      # why it isn't reachable, review date) in docs/security-posture.md and get a
-      # human to approve it. See docs/security.md, section 5.
-      - name: Dependency audit (production, blocking)
-        run: npm audit --omit=dev --audit-level=high
+      # "overrides" in package.json, or add an entry to audit-exceptions.json (advisory,
+      # package, reason, approvedBy, expires). Expired entries fail again. See docs/security.md, section 5.
+      - name: Dependency audit (production, blocking; dated exceptions in audit-exceptions.json)
+        run: node scripts/audit-gate.mjs
       - name: Dependency audit (dev tools, report only)
         run: npm audit --audit-level=high || echo "::warning::High-severity advisories in dev dependencies. Review them."

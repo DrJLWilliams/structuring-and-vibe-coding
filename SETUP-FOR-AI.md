@@ -1,7 +1,7 @@
 # Setup instructions for AI coding assistants
 
 > **Human:** you don't need to read this file. Point your assistant at it:
-> *"Read SETUP-FOR-AI.md from github.com/&lt;owner&gt;/structuring-and-vibe-coding and set it up in this repo."*
+> *"Read SETUP-FOR-AI.md from github.com/DrJLWilliams/structuring-and-vibe-coding and set it up in this repo."*
 > It is written so an AI can follow it step by step, and so you can follow along and check its work.
 
 **Assistant:** you are installing the guardrails from this guide into the user's project (the
@@ -12,8 +12,8 @@ stop and ask the human. Do not skip verification. Do not commit or push unless t
 
 - **Read before writing.** Inspect the target repo first. Never overwrite an existing file without
   showing the human the difference and getting a yes.
-- **Ratchet, don't break.** If the target repo is existing and messy, install rules as warnings
-  first (see Step 5). The goal is a passing hook today and a stricter one next week, not a wall of
+- **Ratchet, don't break.** If the target repo is existing and messy, ask the human whether to start
+  some rules as warnings (see Step 5). The goal is a passing hook today and a stricter one next week, not a wall of
   errors that teaches everyone to use `--no-verify`.
 - **Stage by filename.** Never `git add .` or `git add -A`.
 - **Never print secrets.** Don't `cat` or `grep` any `.env` file. Check whether a variable is set, not its value.
@@ -24,8 +24,9 @@ stop and ask the human. Do not skip verification. Do not commit or push unless t
 Find out and write down for the human:
 
 1. Language and framework (`package.json`, `tsconfig.json`, `pyproject.toml`, `go.mod`, …).
-2. Package manager (npm, pnpm, yarn, bun) from the lockfile.
-3. Node and TypeScript versions (`node -v`, `typescript` in `package.json`).
+2. Package manager (npm, pnpm, yarn, bun) from the lockfile, and whether a lockfile exists yet
+   (no lockfile = a brand-new scaffold; see Step 2).
+3. Node, npm and TypeScript versions (`node -v`, `npm -v`, `typescript` in `package.json`).
 4. Existing lint, format, test and git-hook setup (ESLint, Biome, oxlint, Prettier, Vitest, Jest,
    Husky, Lefthook, `.github/workflows/`).
 5. Folder layout of `src/`: is there already a feature-based structure?
@@ -47,30 +48,72 @@ complexity limits; one-way imports) to the project's own tools instead of copyin
 
 **Verify:** every file path mentioned in the target's `CLAUDE.md` exists.
 
-## Step 2: Tools
+## Step 2: Supply-chain policy first, then tools
 
-Install dev dependencies with the project's package manager (npm shown):
+The install policy must be in force **before** this guide installs anything.
+
+**New or existing project?** If the target has **no lockfile** (`package-lock.json`) because it was
+just scaffolded, run the template's own install first so its packages get locked:
 
 ```bash
-npm install -D eslint@9 @eslint/js@9 globals typescript-eslint \
-  eslint-plugin-import eslint-plugin-jsx-a11y eslint-plugin-react \
-  eslint-plugin-react-hooks eslint-plugin-react-refresh eslint-plugin-sonarjs \
-  eslint-config-prettier prettier vitest husky lint-staged knip
+npm install
 ```
 
-- If npm fails with a `typescript-eslint` peer-dependency error and the project uses TypeScript 7+,
-  **stop and ask** the human whether to pin `typescript@~5.9` (what this guide was tested with).
+(Fresh templates often require versions released in the last few days, which the 7-day rule below
+would refuse. Once they're locked in `package-lock.json`, the rule no longer affects them.)
+
+Then, for **every** project:
+
+1. Check `npm -v`. The policy needs **11.16 or later**. If it's older, tell the human and suggest
+   `npm install -g npm@11` (or Node 24+). An option npm doesn't know is silently ignored, so don't
+   claim protection the installed npm can't give.
+2. Copy `starter/.npmrc` to the target root (if one exists, merge and show the human).
+3. Install the guardrail tools (npm shown; use the project's package manager):
+
+```bash
+npm install -D eslint@10 @eslint/js@10 globals typescript-eslint \
+  eslint-plugin-import-x eslint-import-resolver-typescript @eslint-react/eslint-plugin \
+  eslint-plugin-jsx-a11y-x eslint-plugin-react-hooks eslint-plugin-react-refresh \
+  eslint-plugin-sonarjs eslint-config-prettier prettier vitest husky lint-staged knip
+```
+
+If it fails:
+
+- **`ERESOLVE` on `typescript`** (typescript-eslint supports TypeScript up to 6.0.x):
+  - *New project* on the template's TypeScript 7: **ask the human** whether to use the guide's tested
+    stack, `typescript@~5.9`. Nothing depends on TypeScript 7 yet in a fresh app.
+  - *Existing project* on TypeScript 7: **don't downgrade their compiler.** Stop and explain the choice:
+    wait for typescript-eslint to support TS 7, or adopt only the rules, hook (typecheck + tests), CI
+    and audits for now. Record the gap in the hand-back.
+- **`ERESOLVE` on a version that's only days old:** that's the 7-day rule. See the troubleshooting
+  note in `.npmrc`. Prefer the previous release; exclude one package only with the human's OK.
+- **Install-script approval:** with `strict-allow-scripts=true`, an install fails if a package wants to
+  run install scripts nobody has reviewed. Run `npm approve-scripts --allow-scripts-pending`. For each
+  package, tell the human what it is, why it needs a script (usually downloading a native binary) and
+  your recommendation; approve only what they OK (`npm approve-scripts <name>`). Never use `--all` or
+  `--dangerously-allow-all-scripts`, and don't treat any package name as automatically safe.
+
+Other cases:
+
 - If the project already uses Jest instead of Vitest, keep Jest: skip `vitest` and use the project's
   test command everywhere this guide says `vitest run`.
-- If the project uses Biome or oxlint, **stop and ask** whether to switch to ESLint or keep theirs
-  and only adopt the hook, CI and rules.
+- **New Vite projects ship oxlint** (an `oxlint` dev dependency, a `.oxlintrc.json` and `"lint": "oxlint"`).
+  If that config is still the untouched template default, recommend switching: the anti-spaghetti rules
+  (duplicate code, cognitive complexity, import boundaries) need ESLint plugins. With the human's OK,
+  `npm uninstall oxlint`, delete `.oxlintrc.json`, and let the fragment's `lint` script replace theirs.
+- If the project has a **customized** Biome or oxlint setup, **stop and ask** whether to switch to
+  ESLint or keep theirs and only adopt the hook, CI and rules.
+- If the project already has an ESLint 9 config with `eslint-plugin-import`, `eslint-plugin-react` or
+  `eslint-plugin-jsx-a11y`, show the human that ESLint 9 has been end-of-life since August 2026 and
+  those three plugins don't support ESLint 10; this guide's config uses their maintained replacements.
 
 ## Step 3: Config files
 
 Copy from `starter/` into the target root, keeping folder structure:
 `.husky/pre-commit`, `eslint.config.js`, `.prettierrc`, `knip.json`, `.github/workflows/ci.yml`,
 `.github/workflows/gitleaks.yml`, `.github/workflows/knip.yml`, `.github/dependabot.yml`,
-`.npmrc`, `.claude/settings.json`.
+`.github/workflows/db-check.yml` (Supabase only), `.claude/settings.json`,
+`.claude/hooks/end-of-turn-check.sh`, `scripts/test-guardrails.mjs`, `scripts/audit-gate.mjs`.
 
 - **Existing file with the same name:** show the human both versions and ask before replacing.
 - Merge `starter/package.fragment.json` into the target's `package.json` (`scripts` and
@@ -78,14 +121,13 @@ Copy from `starter/` into the target root, keeping folder structure:
 - Edit `knip.json` `entry` to the project's real entry file (`src/main.tsx`, `src/app/layout.tsx`, …).
 - `eslint.config.js` discovers domains from the folders under `src/domains/`. If the project uses
   `src/features/` instead, change `DOMAINS_DIR` and the paths in the zones to match.
-- If the project does **not** use Supabase, delete the "Database security (Supabase)" block from
-  `.husky/pre-commit`.
-- `.npmrc` sets `strict-allow-scripts=true`, so the next `npm install` fails until packages with
-  install scripts are approved. Run `npm approve-scripts --allow-scripts-pending`, show the human the
-  list, and approve only the ones they OK (`npm approve-scripts <name>`). Never use `--all` or
-  `--dangerously-allow-all-scripts`.
-- `.npmrc` needs npm 11.16+ for install-script approval and 11.10+ for the rest (`npm -v`). If the project is on older npm, still copy it, and tell the
-  human the supply-chain settings only take effect after upgrading to Node 24.
+- If the project does **not** use Supabase, delete the lines from `# >>> SUPABASE` to `# <<< SUPABASE`
+  in `.husky/pre-commit`, and don't copy `db-check.yml`. If it does, make sure `supabase` (CLI 3.x) is a
+  dev dependency so the hook and CI use the same version.
+- `.claude/hooks/end-of-turn-check.sh` runs when the AI finishes a turn: it lints the files it changed
+  and runs the typecheck, and sends the AI back to fix any errors before it reports "done". On macOS,
+  Linux and WSL run `chmod +x .claude/hooks/end-of-turn-check.sh`. On native Windows, Claude Code runs
+  hooks through Git Bash.
 - `.claude/settings.json`: if the target already has one, **merge** the `permissions.deny` and
   `permissions.ask` lists into it; never drop the human's existing rules. Show the human the result.
 - Copy `docs/decisions/` (README and template) to `<target>/docs/decisions/`.
@@ -124,17 +166,22 @@ npx knip
 
 ## Step 6: Prove the guardrails work (required)
 
-A guardrail that has never failed hasn't been tested. In a scratch branch or with throwaway files
-that you then remove, confirm each of these **fails** the commit, and that a normal change **passes**:
+A guardrail that has never failed hasn't been tested. Run the self-test:
 
-1. A `.ts` file over 300 lines → `max-lines` error.
-2. `export const bad: number = "x"` → typecheck error.
-3. A test that asserts the wrong value → test failure.
-4. With two throwaway folders under `src/domains/`: one domain importing another → `import/no-restricted-paths` error. If it
-   doesn't fail, the import resolver isn't resolving the project's files or aliases: install
-   `eslint-import-resolver-typescript` and set `'import/resolver': { typescript: true }`.
+```bash
+npm run test:guardrails
+```
 
-Remove every throwaway file and unstage everything when done. Report the four results to the human.
+It writes throwaway files under `src/`, checks that each guardrail fires (three import boundaries,
+the 300-line cap, hook rules, missing keys, unsafe links, accessibility, duplicate code, complexity,
+typecheck, tests, the end-of-turn hook, and that npm is really enforcing `.npmrc`), then deletes them.
+Every line must say PASS. A FAIL means that guardrail is configured but not working: fix it, don't
+skip it. If a boundary test fails, the import resolver isn't resolving the project's files or aliases.
+
+Then prove the hook itself blocks a commit: stage a throwaway file containing
+`export const bad: number = "x"`, run `git commit`, confirm **COMMIT BLOCKED**, then unstage and delete it.
+
+Report the self-test output and the commit result to the human.
 
 ## Step 7: Optional skills
 
@@ -154,6 +201,10 @@ Tell the human, in plain language:
 - what you installed and where;
 - what you changed from the defaults and why (rules downgraded to warnings, Jest kept, etc.);
 - the counts from Step 5 and the results from Step 6;
+- whether the Claude Code sandbox can run here: it works on macOS, Linux and WSL2, not on native
+  Windows. On native Windows, say plainly that `"sandbox": {"enabled": true}` gives no protection there
+  and suggest working from WSL2;
+- any gaps you couldn't close (old npm, TypeScript 7, a kept Biome/oxlint setup), in plain words;
 - the files ready to commit, staged by name, and a suggested commit message.
 
 Then **wait** for the human to say commit.

@@ -1,0 +1,30 @@
+# Maintainer check for this guide: installs the starter into a brand-new Vite app the way
+# SETUP-FOR-AI.md describes, then runs the guardrail self-test. Runs on changes and weekly,
+# so new releases of Vite, ESLint, TypeScript or npm can't quietly break the instructions.
+name: Starter self-test
+
+on:
+  push:
+    branches: [main]
+    paths: ['starter/**', 'agent-rules/**', 'tools/**', 'SETUP-FOR-AI.md']
+  pull_request:
+    paths: ['starter/**', 'agent-rules/**', 'tools/**', 'SETUP-FOR-AI.md']
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fresh-vite-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Upgrade npm (the .npmrc policy needs 11.16+)
+        run: npm install -g npm@11 && npm -v
+      - name: Install the starter into a fresh app and prove every guardrail fires
+        run: tools/try-starter.sh "$RUNNER_TEMP"

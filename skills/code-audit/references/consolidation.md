@@ -16,6 +16,7 @@
 ### 1. Deduplicate
 - When several agents flag the same code location, keep the finding with the most evidence and list every agent that flagged it.
 - When agents disagree on severity, use the higher severity and note the disagreement.
+- If `run.json` marks Agent 11 off with `infoFinding: "REQ-00"`, add that one Info finding (see `agents/11-requirements.md`).
 - Merge cross-references. For example, an FC formula finding plus an INV "unenforced" finding on the same value become one finding.
 
 ### 2. Classify: exactly one bucket per finding
@@ -51,7 +52,7 @@ Pick the changes that remove the most risk per line changed, the single tests th
 <X9 mode only:> > ⚠ **PROVISIONAL — awaiting external cross-model review (Agent 9).** Rankings may change after reconciliation.
 
 **Date:** … · **Branch:** … · **Commit:** <sha7> (+N uncommitted)
-**Agents run:** <list, e.g. 1A–1D, 3, 4, 5, 7, 8 (quick)> · **Skipped:** <e.g. "2, 6 — no finance signals"> · **Unavailable/Blocked:** <e.g. "8 UNAVAILABLE (no Docker)">
+**Agents run:** <list, e.g. 1A–1D, 3, 4, 5, 7, 8 (quick)> · **Skipped:** <e.g. "2, 6 — no calculation or business-rule code"> · **Unavailable/Blocked:** <e.g. "8 UNAVAILABLE (no Docker)">
 **Models:** <line from model-receipts.mjs> · orchestrator: <session model id> · consolidation: <your id>
 <any mismatch in **bold**; any user-requested substitution, e.g. "**subagentModel overridden to opus by user**">
 
