@@ -55,7 +55,10 @@ complexity limits; one-way imports) to the project's own tools instead of copyin
    markers; `next dev` rewrites that block.
 4. Copy `agent-rules/CODING_CHECKLIST.md` to `<target>/.github/CODING_CHECKLIST.md`.
 
-**Verify:** every file path mentioned in the target's `CLAUDE.md` exists.
+**Verify:** every rule and checklist file that the target's `CLAUDE.md` links to exists. (The
+`src/domains/`, `src/shared/` and `src/app/` folders it describes don't need to exist yet: they're
+created as features are added. Fill in the "Stack" line after Step 2, once the TypeScript version is
+settled.)
 
 ## Step 2: Supply-chain policy first, then tools
 
@@ -149,6 +152,16 @@ Copy from `starter/` into the target root, keeping folder structure:
   delete the `entry` line (Knip's Next.js plugin finds the routes under `src/app/` by itself) and the
   `ignoreDependencies` line (it only exists so non-Next projects don't get a warning), and, if
   it uses Tailwind, change `project` to `src/**/*.{ts,tsx,css}` so Knip sees Tailwind is in use.
+- **Path aliases.** The architecture rule tells the AI to import with `@app/*`, `@domains/*` and
+  `@shared/*`. If the project has no such aliases, add them, or the AI will write imports that don't
+  resolve. In `tsconfig.app.json` (Vite) or `tsconfig.json` (Next.js), under `compilerOptions`:
+  `"paths": { "@app/*": ["./src/app/*"], "@domains/*": ["./src/domains/*"], "@shared/*": ["./src/shared/*"] }`.
+  Vite 8 also needs `resolve: { tsconfigPaths: true }` in `vite.config.ts`; Next.js reads `paths` on
+  its own. The boundary rules understand the aliases (tested). If the project already uses another
+  alias scheme, keep it and update the bullet in `.claude/rules/architecture.md` to match.
+- **CI branch.** The workflows run on pushes and pull requests to `main`. Check the default branch
+  (`git branch --show-current`, or the repo's settings). If it's something else, such as `master`,
+  change `branches: [main]` in every copied workflow, or CI and secret scanning silently never run.
 - `eslint.config.mjs` discovers domains from the folders under `src/domains/`. If the project uses
   `src/features/` instead, change `DOMAINS_DIR` and the paths in the zones to match.
 - If the project does **not** use Supabase, delete the lines from `# >>> SUPABASE` to `# <<< SUPABASE`
@@ -195,7 +208,7 @@ Run each check and record the counts for the human:
 npx eslint . --fix
 npx eslint .
 npm run typecheck
-npx vitest run
+npx vitest run --passWithNoTests
 npx knip
 ```
 

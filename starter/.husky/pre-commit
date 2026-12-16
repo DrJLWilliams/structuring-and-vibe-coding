@@ -66,6 +66,5 @@ if git diff --cached --name-only -- 'supabase/migrations/*.sql' | grep -q .; the
   fi
 fi
 # <<< SUPABASE
-
 echo ""
 echo "All checks passed."

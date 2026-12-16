@@ -4,7 +4,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest",
-    "test:run": "vitest run",
+    "test:run": "vitest run --passWithNoTests",
     "format": "prettier --write src/",
     "format:check": "prettier --check src/",
     "find:deadcode": "knip",

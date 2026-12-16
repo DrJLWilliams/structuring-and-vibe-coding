@@ -63,7 +63,7 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
    ```bash
    npx eslint . --fix
    npm run typecheck
-   npx vitest run
+   npx vitest run --passWithNoTests
    npx knip
    ```
 
