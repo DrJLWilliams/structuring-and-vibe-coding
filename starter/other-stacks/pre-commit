@@ -15,7 +15,7 @@ HOOK_DIR=$(dirname "$0")
 
 step() { echo ""; echo "-- $1"; }
 # Files already over the cap when the guardrails arrived are listed in .githooks/long-files.txt
-# ("path lines"). They may shrink but never grow: a ratchet, not a wall.
+# ("path lines"). Each can't grow past its number; lower the number as the file shrinks.
 max_lines_for() {
   b=$(awk -v f="$1" '$1 == f { print $2 }' "$HOOK_DIR/long-files.txt" 2>/dev/null)
   echo "${b:-$MAX_FILE_LINES}"
@@ -82,8 +82,9 @@ if [ "$BUILD_NEEDED" = 0 ]; then
 fi
 if [ -n "$BUILD" ]; then
   step "Build: $BUILD"
-  LOG="${TMPDIR:-/tmp}/guardrails-build.log"
-  sh -c "$BUILD" >"$LOG" 2>&1 || { tail -n 30 "$LOG"; fail "The project doesn't build." "Run: $BUILD"; }
+  LOG=$(mktemp "${TMPDIR:-/tmp}/guardrails-build.XXXXXX")
+  sh -c "$BUILD" >"$LOG" 2>&1 || { tail -n 30 "$LOG"; rm -f "$LOG"; fail "The project doesn't build." "Run: $BUILD"; }
+  rm -f "$LOG"
 fi
 if [ -n "$TEST" ]; then
   step "Tests: $TEST"

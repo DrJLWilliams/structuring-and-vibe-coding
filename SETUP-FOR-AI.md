@@ -107,15 +107,16 @@ What gets **rebuilt with the language's own tools**, from `starter/other-stacks/
    full path, e.g. `FORMAT_CHECK='C:/Users/me/.ufbt/toolchain/x86_64-windows/bin/clang-format.exe --dry-run --Werror'`.
    Use a path without spaces.
 5. **Baseline against what CI sees, not what's staged.** Run `GUARDRAILS_ALL=1 sh .githooks/pre-commit`
-   and fix each existing failure the agreed way, or CI is red on its first push:
-   - files over 300 lines: add `path lines` to `.githooks/long-files.txt` (they can't grow past
-     that number; lower it when the file shrinks);
-   - functions over the complexity limits: add `file:function` lines to
-     `.githooks/complexity-baseline.txt`;
-   - unformatted files: ask the human. Recommended: one formatting-only commit before anything else.
-     The alternative is leaving `FORMAT_CHECK` empty for now.
-   - files the build rewrites (e.g. `compile_commands.json`): `git rm --cached` them and add them to
-     `.gitignore`, with the human's yes.
+   and fix each existing failure the agreed way, or CI is red on its first push. Do it in this
+   order, because formatting changes line counts:
+   1. unformatted files: ask the human. Recommended: one formatting-only commit before anything
+      else. The alternative is leaving `FORMAT_CHECK` empty for now.
+   2. files the build rewrites (e.g. `compile_commands.json`): `git rm --cached` them and add them to
+      `.gitignore`, with the human's yes.
+   3. **after** formatting, files over 300 lines: add `path lines` to `.githooks/long-files.txt`
+      (they can't grow past that number; lower it when the file shrinks);
+   4. functions over the complexity limits: add `file:function` lines to
+      `.githooks/complexity-baseline.txt`.
    Record each baseline and who approved it in `docs/guardrail-baseline.md`. Repeat until the
    `GUARDRAILS_ALL=1` run passes.
 6. **Hand the switch to the human.** First check for hooks the repo already has (`git config

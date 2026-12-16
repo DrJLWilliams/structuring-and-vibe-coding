@@ -25,6 +25,7 @@ jobs:
           #                                                    # clang-format at your local version
           #   ufbt update --branch mntm-012 --index-url https://up.momentum-fw.dev/builds/firmware
           #   test "$(ufbt status version)" = "mntm-012" || { echo "Wrong SDK"; exit 1; }
+          #   (cache ~/.ufbt with actions/cache: the toolchain is about 1 GB, downloaded on first build)
           # Python:
           #   python3 -m pip install -r requirements-dev.txt   # ruff, mypy, pytest, lizard pinned there
           echo "Fill in the install commands for your stack" && exit 1

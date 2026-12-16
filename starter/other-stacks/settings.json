@@ -45,7 +45,7 @@
       "Edit(.claude/rules/**)",
       "Edit(CLAUDE.md)",
       "Edit(AGENTS.md)",
-      "Edit(.clang-format)",
+      "Edit(**/.clang-format)",
       "Edit(pyproject.toml)",
       "Edit(docs/guardrail-baseline.md)"
     ]
