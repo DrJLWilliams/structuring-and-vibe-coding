@@ -77,20 +77,24 @@ The install policy must be in force **before** this guide installs anything.
    git or tarball dependencies are still refused. Once the versions are in the lockfile, the age
    rule no longer affects them. (For Next.js, scaffold with `create-next-app --skip-install` so this
    is the first install.)
-4. Install the guardrail tools (npm shown; use the project's package manager):
+4. Install the guardrail tools at the **exact versions this guide was tested with** (npm shown; use
+   the project's package manager). Don't drop the versions: an unpinned install gets whatever is
+   newest that day. Dependabot (`.github/dependabot.yml`) proposes upgrades later, one reviewed
+   pull request at a time.
 
 ```bash
-npm install -D eslint@10 @eslint/js@10 globals typescript-eslint \
-  eslint-plugin-import-x eslint-import-resolver-typescript @eslint-react/eslint-plugin \
-  eslint-plugin-jsx-a11y-x eslint-plugin-react-hooks eslint-plugin-react-refresh \
-  eslint-plugin-sonarjs eslint-config-prettier prettier vitest husky lint-staged knip
+npm install -D --save-exact eslint@10.16.0 @eslint/js@10.0.1 globals@17.15.0 \
+  typescript-eslint@8.75.0 eslint-plugin-import-x@4.19.0 eslint-import-resolver-typescript@4.4.6 \
+  @eslint-react/eslint-plugin@5.30.8 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react-hooks@7.1.1 \
+  eslint-plugin-react-refresh@0.5.8 eslint-plugin-sonarjs@4.2.3 eslint-config-prettier@10.2.0 \
+  prettier@3.10.2 vitest@5.1.2 husky@9.1.7 lint-staged@17.7.0 knip@6.55.0
 ```
 
 If it fails:
 
 - **`ERESOLVE` on `typescript`** (typescript-eslint supports TypeScript up to 6.0.x):
   - *New project* on the template's TypeScript 7: **ask the human** whether to use the guide's tested
-    stack, `typescript@~5.9`. Nothing depends on TypeScript 7 yet in a fresh app.
+    stack, `typescript@5.9.3`. Nothing depends on TypeScript 7 yet in a fresh app.
   - *Existing project* on TypeScript 7: **don't downgrade their compiler.** Stop and explain the choice:
     wait for typescript-eslint to support TS 7, or adopt only the rules, hook (typecheck + tests), CI
     and audits for now. Record the gap in the hand-back.
@@ -113,12 +117,13 @@ Other cases:
 - If the project has a **customized** Biome or oxlint setup, **stop and ask** whether to switch to
   ESLint or keep theirs and only adopt the hook, CI and rules.
 - **Next.js (create-next-app):** three differences, all tested on Next.js 16.5:
-  - Add `@next/eslint-plugin-next` to the install. `eslint.config.mjs` turns on Next's
+  - Add `@next/eslint-plugin-next@16.5.1` to the install (tested; use the version matching your
+    `next` if it's at least 7 days old). `eslint.config.mjs` turns on Next's
     `core-web-vitals` rules automatically when it finds a `next.config.*` file.
   - Next.js generates some types (such as `LayoutProps`) only when it runs, so a fresh clone or CI
     fails the typecheck. Set the `typecheck` script to `next typegen && tsc -b --noEmit`.
   - The template's `@types/node@^20` conflicts with Vitest (`ERESOLVE` on `@types/node`). Add
-    `@types/node@^24` to the same install command.
+    `@types/node@24.19.4` to the same install command.
   - The template ships its own `eslint.config.mjs` and the `eslint-config-next` package. If that
     config is still the untouched default, show the human and, with their OK, replace it with this
     guide's file and `npm uninstall eslint-config-next` (it bundles `eslint-plugin-react`, `eslint-plugin-import` and

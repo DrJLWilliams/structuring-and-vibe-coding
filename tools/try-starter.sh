@@ -45,17 +45,18 @@ cp "$GUIDE"/starter/.npmrc .
 if [ -f .oxlintrc.json ]; then npm uninstall --silent oxlint; rm .oxlintrc.json; fi
 TS_PIN=""
 if node -e 'process.exit(/^[~^]?7\./.test(require("./package.json").devDependencies.typescript||"")?0:1)'; then
-  TS_PIN="typescript@~5.9"   # new project: use the guide's tested stack (see SETUP-FOR-AI.md Step 2)
+  TS_PIN="typescript@5.9.3"   # new project: use the guide's tested stack (see SETUP-FOR-AI.md Step 2)
 fi
 EXTRA=""
 if [ "$TEMPLATE" = next ]; then   # SETUP Step 2, Next.js notes
   npm uninstall --silent eslint-config-next
-  EXTRA="@next/eslint-plugin-next @types/node@^24"
+  EXTRA="@next/eslint-plugin-next@16.5.1 @types/node@24.19.4"
 fi
-npm install -D --silent $TS_PIN $EXTRA eslint@10 @eslint/js@10 globals typescript-eslint \
-  eslint-plugin-import-x eslint-import-resolver-typescript @eslint-react/eslint-plugin \
-  eslint-plugin-jsx-a11y-x eslint-plugin-react-hooks eslint-plugin-react-refresh \
-  eslint-plugin-sonarjs eslint-config-prettier prettier vitest husky lint-staged knip
+# Run the exact install command from SETUP-FOR-AI.md, so the documented versions are the tested ones.
+INSTALL=$(awk '/^npm install -D --save-exact/{f=1} f{print} f&&!/\\$/{exit}' "$GUIDE/SETUP-FOR-AI.md" | tr -d '\\\n')
+[ -n "$INSTALL" ] || { echo "Could not find the install command in SETUP-FOR-AI.md"; exit 1; }
+read -ra CMD <<< "$INSTALL $TS_PIN $EXTRA"   # split into words; no eval
+"${CMD[@]}" --silent
 
 # Step 3: config files
 for f in .husky/pre-commit .gitattributes eslint.config.mjs .prettierrc knip.json .github/workflows/ci.yml \

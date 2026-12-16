@@ -24,7 +24,7 @@ jobs:
       # The .npmrc supply-chain policy needs npm 11.16+. Node 24 may bundle an older npm 11,
       # and an option npm doesn't know is silently ignored. Upgrade first, then install.
       - name: Upgrade npm
-        run: npm install -g npm@11 && npm -v
+        run: npm install -g npm@11.21.3 && npm -v
       - run: npm ci
       - name: Guardrail self-test (do the checks below actually check anything?)
         run: npm run test:guardrails

@@ -2,3 +2,5 @@
 # With CRLF, bash fails with "$'\r': command not found".
 *.sh text eol=lf
 starter/.husky/* text eol=lf
+# Vendored third-party files: keep them byte-identical to upstream (LF).
+skills/code-audit/vendor/** text eol=lf

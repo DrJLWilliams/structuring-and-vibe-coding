@@ -35,15 +35,11 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
    need versions from the last few days) with every other rule still on.
 2. **Install the tools:**
 
-   ```bash
-   npm install -D eslint@10 @eslint/js@10 globals typescript-eslint \
-     eslint-plugin-import-x eslint-import-resolver-typescript @eslint-react/eslint-plugin \
-     eslint-plugin-jsx-a11y-x eslint-plugin-react-hooks eslint-plugin-react-refresh \
-     eslint-plugin-sonarjs eslint-config-prettier prettier vitest husky lint-staged knip
-   ```
+   Use the exact-version command in [`../SETUP-FOR-AI.md`](../SETUP-FOR-AI.md) Step 2 (one list,
+   kept there so it's tested; CI installs from it weekly).
 
    > **TypeScript 7 note (Dec 2026):** `typescript-eslint` supports TypeScript up to 6.0.x, and new
-   > Vite templates ship TypeScript 7. In a **new** project, add `typescript@~5.9` to the command above
+   > Vite templates ship TypeScript 7. In a **new** project, add `typescript@5.9.3` to the install command
    > (the stack this guide is tested on). In an **existing** project, don't downgrade your compiler:
    > use the hook, CI, rules and audits now, and add the lint config once `typescript-eslint` supports TS 7.
 
@@ -53,7 +49,7 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
    > `@eslint-react/eslint-plugin` and `eslint-plugin-jsx-a11y-x`. `npm run test:guardrails` proves the
    > rules still fire.
 
-   > **Next.js:** also add `@next/eslint-plugin-next @types/node@^24` (the template's `@types/node@^20`
+   > **Next.js:** also add `@next/eslint-plugin-next@16.5.1 @types/node@24.19.4` (the template's `@types/node@^20`
    > conflicts with Vitest). Replace the template's `eslint.config.mjs` with this one and
    > `npm uninstall eslint-config-next`; this config turns on Next's rules when it sees `next.config.*`.
    > Set the `typecheck` script to `next typegen && tsc -b --noEmit` (Next generates some types at run time).
