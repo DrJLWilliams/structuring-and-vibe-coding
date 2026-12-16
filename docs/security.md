@@ -1,0 +1,122 @@
+# Security: the layers, and where each one lives
+
+AI assistants write working code fast. They also write code that trusts the client, forgets to
+check who owns a record, and prints your API key into a chat log. No single tool catches all of
+that, so this guide stacks several cheap layers. Each one catches what the others miss.
+
+**For an AI reading this:** set up every layer marked *starter*, copy the rule file, and fill in
+the posture file. Stop and ask the human before changing anything that touches production,
+billing or a hosting provider.
+
+| # | Layer | What it stops | Where it lives | When it runs |
+|---|---|---|---|---|
+| 1 | Rules the AI reads | Insecure code being written in the first place | [`agent-rules/rules/security.md`](../agent-rules/rules/security.md), [`secrets.md`](../agent-rules/rules/secrets.md) | Every session |
+| 2 | AI agent permissions | The agent reading `.env`, force-pushing, or installing packages without asking | [`starter/.claude/settings.json`](../starter/.claude/settings.json) | Every tool call |
+| 3 | Pre-commit hook | Broken code, and unsafe database migrations | [`starter/.husky/pre-commit`](../starter/.husky/pre-commit) | Every commit |
+| 4 | Secret scanning | API keys committed to git | [`starter/.github/workflows/gitleaks.yml`](../starter/.github/workflows/gitleaks.yml) | Every push and PR |
+| 5 | Supply chain | Malicious or freshly hijacked packages, tampered CI actions | [`starter/.npmrc`](../starter/.npmrc), SHA-pinned actions, [`dependabot.yml`](../starter/.github/dependabot.yml), `npm audit` in CI | Every install, push and week |
+| 6 | Vetting other people's code | Installing a repo, skill or MCP server that hides something | [`skills/repo-safety-audit/`](../skills/repo-safety-audit/SKILL.md) | Before you install anything new |
+| 7 | Periodic deep audit | Logic bugs a linter can't see: missing auth, cross-tenant reads, injection | [`skills/code-audit/`](../skills/code-audit/) Agent 8, using Cloudflare's vendored [`security-audit`](../skills/code-audit/vendor/security-audit/SKILL.md) skill | Before launch, then monthly or before big releases |
+| 8 | Posture file | Forgetting how the app is protected, and the AI guessing | [`docs/security-posture-template.md`](security-posture-template.md) | Updated with every security change |
+
+## 1. Rules the AI reads
+
+[`agent-rules/rules/security.md`](../agent-rules/rules/security.md) is the app-security baseline:
+auth on every route, ownership checks, row-level security, input validation, webhook signatures,
+headers, uploads, and treating LLM output as untrusted. The `CLAUDE.md` template points to it
+whenever the AI touches auth, data access, payments or user input.
+
+[`agent-rules/rules/secrets.md`](../agent-rules/rules/secrets.md) covers the most common AI-specific
+leak: a secret printed into the session transcript.
+
+## 2. AI agent permissions
+
+Claude Code checks every tool call against `.claude/settings.json`: **deny** first, then **ask**,
+then **allow**. The starter file:
+
+- **denies** reading `.env*` (except `.env.example`), `*.pem`, `*.key`, `~/.ssh`, `~/.aws` and
+  `~/.npmrc`, and denies `git push --force`, `printenv` and `env`;
+- **asks** before `git commit`, `git push`, `git reset --hard`, `git clean`, `rm -rf`,
+  `npm install`, `npm publish`, `supabase db push`, deploy CLIs, and `curl`/`wget`.
+
+Rules are a safety net, not a sandbox. A determined command can still find another route, which is
+why the other layers exist. If you use another assistant, set up its equivalent (most have an
+allow/ask list).
+
+## 3. Pre-commit hook
+
+The hook blocks the commit on lint errors, type errors or failing tests. When a database migration
+is staged and the Supabase CLI is installed, it also runs the Supabase security advisor, which flags
+tables without row-level security and functions with unsafe settings. Not on Supabase? Swap in your
+database's equivalent or delete that step.
+
+## 4. Secret scanning
+
+Gitleaks scans every push and pull request. It is the net under the "never commit secrets" rule.
+If it fires, follow the rotation steps in `secrets.md`: deleting the commit is not enough, because
+the key has already left your machine.
+
+## 5. Supply chain
+
+- **`.npmrc`**: `min-release-age=7` refuses package versions less than 7 days old, which is when
+  most hijacked releases get caught and pulled. `allow-git=none` and `allow-remote=none` block
+  dependencies fetched from git URLs or raw tarballs. These settings need npm 11.10 or newer
+  (Node 24). Older npm ignores them, so check with `npm -v`. To let one urgent fix through
+  sooner, list the package in `min-release-age-exclude` in a reviewed change.
+- **Actions pinned to a commit SHA**: a tag like `@v5` can be moved to malicious code; a SHA can't.
+  Dependabot's `github-actions` entry keeps the pins up to date.
+- **Dependabot** opens grouped weekly PRs for minor and patch updates.
+- **`npm audit --audit-level=high`** runs in CI.
+- **Rule:** the AI asks before adding a dependency, and says why the standard library or an existing
+  dependency won't do.
+
+## 6. Vetting other people's code
+
+Before you install a repo, a Claude skill, an MCP server or a GitHub Action you haven't used before,
+run [`skills/repo-safety-audit`](../skills/repo-safety-audit/SKILL.md). It reads the code without
+running it and looks for network callbacks, obfuscated blobs, credential reads, install-time scripts
+and destructive commands, then gives a GO / CAUTION / NO-GO verdict with evidence.
+
+**Publishing your own app on GitHub? Make it auditable, then audit it yourself.**
+
+- **Ship the source, not just a binary or installer.** If people can't read the code, they can't
+  check it, and they shouldn't trust it. Make sure every file a user runs (scripts, installers,
+  release builds) is built from source that is in the repo, so anyone can rebuild and compare.
+- **Run `repo-safety-audit` on your own repo before you share it**, and again before each release.
+  It catches what you'd hate a stranger to find first: a leftover debug callback, a hardcoded key,
+  an unpinned dependency, an install script that does more than it says.
+- **Tell your users how to verify it.** Add a line to your README such as "Before installing, run
+  any repo auditor (for example `skills/repo-safety-audit` from *A Guide to Structuring and Vibe
+  Coding*) on this repo." Saying "go ahead, check my work" is the fastest way to earn trust for
+  AI-assisted code.
+
+## 7. Periodic deep audit
+
+Linters can't tell that `/api/invoices/:id` returns anyone's invoice. The
+[`code-audit`](../skills/code-audit/) skill's **Agent 8** runs Cloudflare's MIT-licensed
+`security-audit` skill: hunter agents look for specific attack classes, a critic checks coverage,
+and verifiers try to confirm each finding before it reaches the report. The attack-class guides it
+uses are worth reading on their own:
+
+- [Web protocol and auth](../skills/code-audit/vendor/security-audit/WEB-PROTOCOL-AND-AUTH.md)
+- [Data isolation](../skills/code-audit/vendor/security-audit/DATA-ISOLATION-AND-LIFECYCLE.md)
+- [Client side](../skills/code-audit/vendor/security-audit/CLIENT-SIDE.md)
+- [AI and LLM](../skills/code-audit/vendor/security-audit/AI-AND-LLM.md)
+- [Supply chain and release](../skills/code-audit/vendor/security-audit/SUPPLY-CHAIN-AND-RELEASE.md)
+- [Cloud and deployment](../skills/code-audit/vendor/security-audit/CLOUD-AND-DEPLOYMENT.md)
+- [Resource exhaustion](../skills/code-audit/vendor/security-audit/RESOURCE-EXHAUSTION-AND-AVAILABILITY.md)
+
+The audit never touches production and never prints secret values. Run the quick profile before
+launch, then monthly or before any release that touches auth, payments or data access.
+
+## 8. Posture file
+
+Copy [`security-posture-template.md`](security-posture-template.md) to `docs/security-posture.md` in
+your project. It records how each concern is handled today, what's planned, and a change log. Your
+AI reads it before touching auth or data access, so it follows what you built instead of guessing.
+
+## What this does not cover
+
+Penetration testing, infrastructure hardening, compliance (SOC 2, HIPAA, PCI) and incident response.
+If you handle payments, health data or other people's money, get a human security review before
+launch. These layers make that review shorter; they don't replace it.

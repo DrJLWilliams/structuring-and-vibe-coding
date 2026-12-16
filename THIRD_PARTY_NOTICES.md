@@ -31,3 +31,9 @@ included here; each is under its own license.
 | Knip | Dead-code detection |
 | Gitleaks (and `gitleaks/gitleaks-action`) | Secret scanning in CI |
 | jscpd, madge, cloc, license-checker | Used by the audit skill's structural checks via `npx` |
+
+## Ideas borrowed (no code copied)
+
+- [buddhika886/ai-dev-guardrails](https://github.com/buddhika886/ai-dev-guardrails) (MIT): the
+  ideas of an npm `.npmrc` supply-chain policy, Claude Code ask-before-commit/push permission rules,
+  and SHA-pinned GitHub Actions. The files here were written independently.

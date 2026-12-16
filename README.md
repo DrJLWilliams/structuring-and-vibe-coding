@@ -19,6 +19,7 @@ production app with AI, generalized so you can drop them into your own project.
 | [`skills/repo-safety-audit/`](skills/repo-safety-audit/SKILL.md) | A Claude Code skill that vets someone else's repo, package or AI skill **before** you install or copy from it | 2 minutes |
 | [`skills/code-audit/`](skills/) | A multi-agent audit skill for Claude Code that scores your own repo and writes a fix plan | when you're ready |
 | [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) | Step-by-step install instructions written for your AI assistant to follow | point your AI at it |
+| [`docs/security.md`](docs/security.md) | The security layers in one place: agent permissions, secret scanning, supply chain, app-security rules, audits | 10-minute read |
 | [`docs/lessons.md`](docs/lessons.md) | The real incidents behind each rule | 5-minute read |
 
 ## The structure: bulletproof-react
@@ -52,7 +53,10 @@ read bulletproof-react's own [project structure guide](https://github.com/alan22
 | Type errors reaching main | Typecheck in the hook and in CI | `starter/.husky/pre-commit` |
 | Broken features reaching main | Unit tests in the hook and in CI | `starter/.husky/pre-commit` |
 | Leaked API keys | Gitleaks in CI; "never print a secret" rule | `starter/.github/workflows/gitleaks.yml` + `agent-rules/rules/secrets.md` |
-| Installing a malicious or hallucinated package, skill or repo | Audit it statically before you install or copy from it | `skills/repo-safety-audit/` |
+| Installing a malicious or hallucinated package, skill or repo | Audit it statically before you install or copy from it; npm refuses packages under 7 days old | `skills/repo-safety-audit/` + `starter/.npmrc` |
+| Shipping an app nobody can verify | Publish the source, run the repo auditor on it yourself, and invite users to do the same | `docs/security.md` section 6 |
+| Missing auth, cross-user data leaks, injection | App-security baseline the AI reads, plus a periodic deep audit | `agent-rules/rules/security.md` + `skills/code-audit/` Agent 8 |
+| The AI reading `.env` or force-pushing | Claude Code deny/ask permission rules | `starter/.claude/settings.json` |
 | Dead code piling up | Knip report on every PR | `starter/knip.json` |
 | Fixes that vanish | Stage by filename, check git history before re-solving | `agent-rules/rules/git-discipline.md` |
 | The same bug fixed twice | Log it first, look for the shared root cause | `agent-rules/rules/bug-intake.md` |

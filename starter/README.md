@@ -13,7 +13,11 @@ Tested on a fresh `npm create vite@latest -- --template react-ts` app in Decembe
 | `.github/workflows/ci.yml` | Same checks in CI, plus a build and `npm audit` |
 | `.github/workflows/gitleaks.yml` | Fails a push or PR that contains a secret |
 | `.github/workflows/knip.yml` | Dead-code report on every PR (non-blocking) |
-| `.github/dependabot.yml` | Weekly grouped dependency updates |
+| `.github/dependabot.yml` | Weekly grouped updates for npm packages and the SHA-pinned GitHub Actions |
+| `.npmrc` | Supply-chain policy: skip package versions under 7 days old, registry-only dependencies (npm 11.10+ / Node 24) |
+| `.claude/settings.json` | Claude Code permissions: deny reading `.env` and keys, ask before commit, push, installs and deploys |
+
+All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can't change what runs. See [`../docs/security.md`](../docs/security.md) for how these fit with the other security layers.
 
 ## Install (about 10 minutes)
 

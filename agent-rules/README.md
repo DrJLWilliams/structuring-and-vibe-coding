@@ -23,4 +23,5 @@ Put the detail in the linked files, and the agent reads them when the task touch
 | `rules/git-discipline.md` | Multiple sessions clobbering each other; fixes that vanish |
 | `rules/bug-intake.md` | Fixing the same bug twice; "regressed" bugs re-solved from scratch |
 | `rules/secrets.md` | Keys printed into chat transcripts or committed to git |
+| `rules/security.md` | Missing auth checks, cross-user data leaks, unvalidated input, trusting LLM output |
 | `CODING_CHECKLIST.md` | A before / during / after checklist for humans and agents |

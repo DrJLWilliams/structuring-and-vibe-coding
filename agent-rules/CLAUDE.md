@@ -31,4 +31,5 @@
 | Committing, branching, or working alongside other sessions | `.claude/rules/git-discipline.md` |
 | Handling a reported bug | `.claude/rules/bug-intake.md` |
 | Touching `.env`, API keys or credentials | `.claude/rules/secrets.md` |
+| Touching auth, data access, payments, uploads, webhooks or user input | `.claude/rules/security.md` |
 | Writing or reviewing code | `.claude/rules/core-rules.md` and `CODING_CHECKLIST.md` |

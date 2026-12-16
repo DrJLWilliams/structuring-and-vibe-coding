@@ -69,7 +69,8 @@ npm install -D eslint@9 @eslint/js@9 globals typescript-eslint \
 
 Copy from `starter/` into the target root, keeping folder structure:
 `.husky/pre-commit`, `eslint.config.js`, `.prettierrc`, `knip.json`, `.github/workflows/ci.yml`,
-`.github/workflows/gitleaks.yml`, `.github/workflows/knip.yml`, `.github/dependabot.yml`.
+`.github/workflows/gitleaks.yml`, `.github/workflows/knip.yml`, `.github/dependabot.yml`,
+`.npmrc`, `.claude/settings.json`.
 
 - **Existing file with the same name:** show the human both versions and ask before replacing.
 - Merge `starter/package.fragment.json` into the target's `package.json` (`scripts` and
@@ -79,6 +80,12 @@ Copy from `starter/` into the target root, keeping folder structure:
   if the project uses `features/`, change the paths in the zones to match).
 - If the project does **not** use Supabase, delete the "Database security (Supabase)" block from
   `.husky/pre-commit`.
+- `.npmrc` needs npm 11.10+ (`npm -v`). If the project is on older npm, still copy it, and tell the
+  human the supply-chain settings only take effect after upgrading to Node 24.
+- `.claude/settings.json`: if the target already has one, **merge** the `permissions.deny` and
+  `permissions.ask` lists into it; never drop the human's existing rules. Show the human the result.
+- Copy `docs/security-posture-template.md` to `<target>/docs/security-posture.md` and fill in what
+  you learned in Step 0. Mark anything you couldn't confirm as "unknown", not as protected.
 - If the project's typecheck is not `tsc -b --noEmit` (for example Next.js with a single
   `tsconfig.json`), confirm `npm run typecheck` actually reports a deliberate type error (Step 6).
 
@@ -125,7 +132,9 @@ Remove every throwaway file and unstage everything when done. Report the four re
 
 Ask the human if they want either Claude Code skill (see `skills/README.md`):
 
-- `repo-safety-audit`: vet third-party repos and packages before installing them.
+- `repo-safety-audit`: vet third-party repos and packages before installing them. If the human
+  publishes their own app on GitHub, also run it on **their** repo before each release, and suggest
+  a README line inviting users to audit it (see `docs/security.md` section 6).
 - `code-audit`: periodic multi-agent audit of their own repo (heavier; costs more to run).
 
 If yes, copy the folder to `~/.claude/skills/<name>/`.
