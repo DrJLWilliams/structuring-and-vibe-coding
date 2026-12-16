@@ -25,6 +25,12 @@
 - Use fixtures. Unit tests never call real external services.
 - A test that can't fail is worse than no test. Assert on values, not just "it didn't throw".
 
+## Review before you patch
+
+When you're asked to review, audit or "find problems", report findings with IDs and change nothing.
+Fix only the findings the human approves, by ID, and only those. A review that quietly rewrites code
+hides what was actually wrong and mixes good fixes with bad guesses.
+
 ## Done means verified
 
 Before you say a task is done: lint, typecheck and tests have been **run** and pass, and you have
