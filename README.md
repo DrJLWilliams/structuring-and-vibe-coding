@@ -1,0 +1,106 @@
+# A Guide to Structuring and Vibe Coding
+
+**Keep AI-written code from turning into spaghetti.**
+
+If you build with Claude Code, Cursor, Copilot or Codex, you've probably seen it: the first few weeks
+are magic, then every change breaks something, files hit 1,500 lines, the same logic lives in six
+places, and nobody (human or AI) can safely touch it anymore.
+
+That isn't because AI-assisted coding is bad. It's because the AI has no memory of your structure and
+no one stopping it from taking shortcuts. This repo is the set of guardrails we built while shipping a
+production app with AI, generalized so you can drop them into your own project.
+
+## What's in here
+
+| Folder | What it gives you | Time to adopt |
+|---|---|---|
+| [`starter/`](starter/) | A pre-commit hook, anti-spaghetti ESLint rules, Prettier, dead-code detection, and GitHub Actions CI with secret scanning | ~10 minutes |
+| [`agent-rules/`](agent-rules/) | A `CLAUDE.md` / `AGENTS.md` template and short rule files your AI reads every session | ~15 minutes |
+| [`skills/repo-safety-audit/`](skills/repo-safety-audit/SKILL.md) | A Claude Code skill that vets someone else's repo, package or AI skill **before** you install or copy from it | 2 minutes |
+| [`skills/code-audit/`](skills/) | A multi-agent audit skill for Claude Code that scores your own repo and writes a fix plan | when you're ready |
+| [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) | Step-by-step install instructions written for your AI assistant to follow | point your AI at it |
+| [`docs/lessons.md`](docs/lessons.md) | The real incidents behind each rule | 5-minute read |
+
+## The structure: bulletproof-react
+
+The backbone of everything here is the feature-based layout from
+[bulletproof-react](https://github.com/alan2207/bulletproof-react) by Alan Alickovic (MIT). Code is
+organized by **feature**, not by file type. Each feature owns its components, hooks, API calls and
+types; truly shared code lives in one shared layer; and imports only flow one way:
+
+```
+shared  →  features (we call them domains)  →  app
+```
+
+A feature never imports another feature, and shared code never imports a feature. That one rule does
+more to prevent spaghetti than any other, because it gives the AI an obvious, checkable answer to
+"where does this code go?" The starter's ESLint config enforces it, so a wrong import fails the commit.
+See [`agent-rules/rules/architecture.md`](agent-rules/rules/architecture.md) for the full layout, and
+read bulletproof-react's own [project structure guide](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md).
+
+## The guardrails, in one table
+
+| Problem | Guardrail | Where |
+|---|---|---|
+| Giant files nobody can change | Hard 300-line limit per file, enforced at commit | `starter/eslint.config.js` |
+| Tangled logic | Complexity and nesting caps | `starter/eslint.config.js` |
+| Copy-paste everywhere | Duplicate-function and duplicate-string detection; "search before you write" rule | ESLint + `agent-rules/rules/codebase-discipline.md` |
+| Same fix needed in 25 places | "Fix at the source" rule | `agent-rules/rules/codebase-discipline.md` |
+| Screens that disagree | "Calculate once, display everywhere" | `agent-rules/rules/single-source-of-truth.md` |
+| Code dumped anywhere | Feature folders, with cross-feature imports blocked by lint | `agent-rules/rules/architecture.md` + ESLint |
+| Over-engineering | "Three similar lines beat a premature abstraction" | `agent-rules/rules/dont-over-engineer.md` |
+| Type errors reaching main | Typecheck in the hook and in CI | `starter/.husky/pre-commit` |
+| Broken features reaching main | Unit tests in the hook and in CI | `starter/.husky/pre-commit` |
+| Leaked API keys | Gitleaks in CI; "never print a secret" rule | `starter/.github/workflows/gitleaks.yml` + `agent-rules/rules/secrets.md` |
+| Installing a malicious or hallucinated package, skill or repo | Audit it statically before you install or copy from it | `skills/repo-safety-audit/` |
+| Dead code piling up | Knip report on every PR | `starter/knip.json` |
+| Fixes that vanish | Stage by filename, check git history before re-solving | `agent-rules/rules/git-discipline.md` |
+| The same bug fixed twice | Log it first, look for the shared root cause | `agent-rules/rules/bug-intake.md` |
+
+## Quick start
+
+**Let your AI do it (recommended).** In Claude Code, Cursor or Codex, inside your project, say:
+
+> Read `SETUP-FOR-AI.md` from github.com/&lt;owner&gt;/structuring-and-vibe-coding and set it up in this repo.
+
+[`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) walks the assistant through inspecting your repo, installing
+everything, proving each guardrail actually fails when it should, and reporting back before any
+commit. It's plain English, so you can follow along.
+
+**Or do it by hand:**
+
+1. Follow [`starter/README.md`](starter/README.md) to copy the hook, lint config and CI into your repo.
+2. Copy [`agent-rules/CLAUDE.md`](agent-rules/CLAUDE.md) and the `rules/` folder into your repo, then edit the "Project facts".
+3. Commit something. The hook runs lint, typecheck and tests before git accepts it.
+
+The starter targets **TypeScript + React** (Vite or Next.js). The agent rules and the audit skills work
+with any stack. Adapting the hook to Python, Go or anything else is a matter of swapping the three
+commands it runs (linter, type checker, tests).
+
+## How this guide is written
+
+Every file is written to be **read and followed by an AI assistant** and **still make sense to a
+person** reading it cold. Rules are short and imperative so an agent can act on them; each one says
+*why* it exists so a human can judge when to bend it. Where a step needs a human decision, the file
+says "stop and ask".
+
+## Principles behind all of it
+
+1. **Make the right thing automatic.** A rule the AI has to remember will be forgotten. A rule the
+   commit hook enforces won't be.
+2. **Fast feedback.** The hook only runs checks that finish in seconds; slow checks go to CI.
+3. **One source of truth**, for code and for rules. `AGENTS.md` points to `CLAUDE.md`, the lint config
+   builds its rules from one list, and the CI runs the same scripts as the hook.
+4. **Ratchet, don't revolt.** On an existing repo, start rules as warnings and drive the count down.
+   A wall of errors on day one just teaches everyone to use `--no-verify`.
+5. **Verify, don't trust.** "Done" means lint, types and tests were run and the change was seen working.
+
+## Contributing
+
+Issues and pull requests are welcome, especially guardrails for other stacks and stories of what went
+wrong without one. Please keep examples free of real company names, keys and internal URLs.
+
+## License
+
+[MIT](LICENSE). The vendored Cloudflare `security-audit` skill is also MIT; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

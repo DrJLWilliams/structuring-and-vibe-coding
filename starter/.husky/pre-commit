@@ -1,0 +1,55 @@
+#!/usr/bin/env sh
+# Pre-commit gate: nothing reaches git history unless it lints, typechecks and passes tests.
+# Order is fastest-first, so the most common failures show up in seconds.
+#
+# Emergency bypass: `git commit --no-verify`. If you (or your AI) reach for that
+# often, the fix is the code, not the hook.
+
+set -u
+
+step() {
+  echo ""
+  echo "-- $1"
+}
+
+fail() {
+  echo ""
+  echo "COMMIT BLOCKED: $1"
+  echo "$2"
+  echo ""
+  exit 1
+}
+
+# 1. Lint + format only the files you staged (fast). Config: "lint-staged" in package.json.
+step "1/4 ESLint + Prettier on staged files"
+npx lint-staged || fail "ESLint errors in staged files." "Fix them, or try: npx eslint <file> --fix"
+
+# 2. Typecheck the whole project. Test runners strip types, so type errors
+#    would otherwise slip through and only fail later in CI.
+#    Uses the "typecheck" script (tsc -b --noEmit). Plain `tsc --noEmit` checks
+#    NOTHING in projects whose tsconfig.json only lists "references" (the Vite default).
+step "2/4 TypeScript typecheck"
+npm run --silent typecheck || fail "TypeScript errors." "Run: npm run typecheck"
+
+# 3. Unit tests. Keep this suite fast (seconds, not minutes) so nobody is tempted to skip it.
+step "3/4 Unit tests"
+npx vitest run --reporter=dot || fail "Unit tests failed." "Run: npx vitest run"
+
+# 4. Database security (Supabase): only when migration files are staged.
+#    Blocks on security ERRORS (most often a new table without Row Level Security);
+#    warnings are shown but don't block. Skips if Supabase isn't linked.
+#    Not using Supabase? Delete this block or swap in your database's equivalent.
+if git diff --cached --name-only -- 'supabase/migrations/*.sql' | grep -q .; then
+  step "4/4 Supabase security advisor (migrations staged)"
+  if npx supabase db advisors --linked --type security --level error -o json > /tmp/sb-advisor.json 2>/dev/null; then
+    COUNT=$(node -e "try{console.log(JSON.parse(require('fs').readFileSync('/tmp/sb-advisor.json','utf8')).length)}catch{console.log(0)}")
+    [ "$COUNT" = "0" ] || fail "$COUNT Supabase security error(s)." \
+      "Run: npx supabase db advisors --linked --type security   (common fix: ALTER TABLE ... ENABLE ROW LEVEL SECURITY)"
+    echo "Supabase security advisor: 0 errors"
+  else
+    echo "Supabase project not linked; skipping (run: npx supabase link)"
+  fi
+fi
+
+echo ""
+echo "All checks passed."
