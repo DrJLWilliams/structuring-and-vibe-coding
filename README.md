@@ -116,9 +116,10 @@ you instead of upgrading it), and nothing is committed until you say so.
 2. Copy [`agent-rules/CLAUDE.md`](agent-rules/CLAUDE.md) and the `rules/` folder into your repo, then edit the "Project facts".
 3. Commit something. The hook runs lint, typecheck and tests before git accepts it.
 
-The starter targets **TypeScript + React** (Vite or Next.js). The agent rules and the audit skills work
-with any stack. Adapting the hook to Python, Go or anything else is a matter of swapping the three
-commands it runs (linter, type checker, tests).
+The starter targets **TypeScript + React** (Vite or Next.js). For C, firmware (Flipper Zero apps,
+ESP32, Arduino) or Python, the same link works: the setup uses
+[`starter/other-stacks/`](starter/other-stacks/), which builds the same hook from each language's own
+tools (clang-format, cppcheck, ruff, mypy, pytest). The agent rules and audit skills work with any stack.
 
 ### Using a browser builder (Lovable, Bolt, Replit, v0)?
 

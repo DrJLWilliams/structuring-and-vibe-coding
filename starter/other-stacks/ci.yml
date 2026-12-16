@@ -1,0 +1,29 @@
+# CI for non-JS projects: runs the same checks as .githooks/pre-commit on every tracked file.
+# It's the safety net for `git commit --no-verify` and for collaborators.
+# Copy to .github/workflows/ci.yml, set the branch, and fill in "Install tools" for your stack.
+name: CI
+
+on:
+  push:
+    branches: [main] # your default branch
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install tools (pin every version)
+        run: |
+          # C / Flipper (ufbt):
+          #   sudo apt-get install -y clang-format cppcheck
+          #   python3 -m pip install ufbt==X.Y.Z lizard==X.Y.Z
+          # Python:
+          #   python3 -m pip install -r requirements-dev.txt   # ruff, mypy, pytest, lizard pinned there
+          echo "Fill in the install commands for your stack" && exit 1
+      - name: Guardrails on every tracked file
+        run: GUARDRAILS_ALL=1 sh .githooks/pre-commit

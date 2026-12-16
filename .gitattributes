@@ -4,3 +4,4 @@
 starter/.husky/* text eol=lf
 # Vendored third-party files: keep them byte-identical to upstream (LF).
 skills/code-audit/vendor/** text eol=lf
+starter/other-stacks/** text eol=lf

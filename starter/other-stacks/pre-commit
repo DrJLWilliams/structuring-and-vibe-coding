@@ -1,0 +1,67 @@
+#!/usr/bin/env sh
+# Pre-commit gate for projects that aren't JavaScript/TypeScript (C, firmware, Python, ...).
+# Same idea as the JS starter: nothing reaches git history unless it is formatted, passes static
+# analysis, stays under the size and complexity caps, builds, and passes tests.
+# The commands live in .githooks/guardrails.conf, so this script never needs editing.
+#
+# Turn it on once per clone:   git config core.hooksPath .githooks
+# In CI:                       GUARDRAILS_ALL=1 sh .githooks/pre-commit   (checks every tracked file)
+# Emergency bypass:            git commit --no-verify   (if you reach for it often, fix the code)
+
+set -u
+HOOK_DIR=$(dirname "$0")
+. "$HOOK_DIR/guardrails.conf"
+[ -f "$HOOK_DIR/guardrails.local.conf" ] && . "$HOOK_DIR/guardrails.local.conf"  # per-machine paths, git-ignored
+
+step() { echo ""; echo "-- $1"; }
+# Files already over the cap when the guardrails arrived are listed in .githooks/long-files.txt
+# ("path lines"). They may shrink but never grow: a ratchet, not a wall.
+max_lines_for() {
+  b=$(awk -v f="$1" '$1 == f { print $2 }' "$HOOK_DIR/long-files.txt" 2>/dev/null)
+  echo "${b:-$MAX_FILE_LINES}"
+}
+fail() { echo ""; echo "COMMIT BLOCKED: $1"; echo "$2"; echo ""; exit 1; }
+
+# Staged files with one of the configured extensions (added, copied or modified; not deleted).
+PATTERN=$(printf '%s' "$SOURCE_EXT" | sed 's/ /|/g')
+if [ "${GUARDRAILS_ALL:-0}" = 1 ]; then   # CI: check every tracked file, not just staged ones
+  FILES=$(git ls-files | grep -E "\.($PATTERN)\$" || true)
+else
+  FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E "\.($PATTERN)\$" || true)
+fi
+# Only check your own code (e.g. skip vendored or forked folders): INCLUDE_PATHS is a regex.
+if [ -n "${INCLUDE_PATHS:-}" ]; then FILES=$(printf '%s\n' "$FILES" | grep -E "$INCLUDE_PATHS" || true); fi
+
+run_on_files() { # $1 = label, $2 = command (gets the staged files as arguments)
+  [ -n "$2" ] || { step "$1: not configured (set it in .githooks/guardrails.conf)"; return 0; }
+  [ -n "$FILES" ] || return 0
+  step "$1"
+  # shellcheck disable=SC2086
+  printf '%s\n' "$FILES" | xargs $2 || fail "$1 failed on staged files." "Run: $2 <file>"
+}
+
+if [ -n "$FILES" ]; then
+  step "File size: max $MAX_FILE_LINES lines"
+  for f in $FILES; do
+    n=$(wc -l < "$f")
+    limit=$(max_lines_for "$f")
+    [ "$n" -le "$limit" ] || fail "$f has $n lines (max $limit)." \
+      "Split it by responsibility before adding more."
+  done
+fi
+run_on_files "Format" "$FORMAT_CHECK"
+run_on_files "Static analysis" "$LINT"
+run_on_files "Complexity" "$COMPLEXITY"
+
+if [ -n "$BUILD" ]; then
+  step "Build: $BUILD"
+  sh -c "$BUILD" >/tmp/guardrails-build.log 2>&1 || { tail -n 30 /tmp/guardrails-build.log; \
+    fail "The project doesn't build." "Run: $BUILD"; }
+fi
+if [ -n "$TEST" ]; then
+  step "Tests: $TEST"
+  sh -c "$TEST" || fail "Tests failed." "Run: $TEST"
+fi
+
+echo ""
+echo "All checks passed."

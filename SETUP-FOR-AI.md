@@ -37,9 +37,63 @@ Find out and write down for the human:
 6. Whether it uses Supabase (`supabase/migrations/`).
 7. Existing `CLAUDE.md`, `AGENTS.md`, `.cursorrules` or `.claude/`.
 
-**Stop and ask** if the project is not TypeScript + React/Next.js. The starter kit targets that stack;
-for other stacks, offer to adapt the *ideas* (hook runs linter → type checker → tests; file-size and
-complexity limits; one-way imports) to the project's own tools instead of copying files.
+**Not TypeScript + React/Next.js?** (C, C++, firmware such as Flipper Zero apps, ESP32 or Arduino
+sketches, Python, ...) Don't force npm, ESLint or Husky into it. Follow
+**[Other stacks](#other-stacks-c-firmware-python)** below instead.
+
+## Other stacks (C, firmware, Python)
+
+Order: do Step 1 (below) with the changes in the first list, then the numbered list here, then
+Steps 7 and 8. Skip Steps 2-6; this section replaces them.
+
+What carries over **unchanged**, whatever the language:
+
+- **Step 1, agent rules.** `CLAUDE.md`, `AGENTS.md`, the rule files and `CODING_CHECKLIST.md`. Edit
+  the "Project facts" and **rewrite the "Where code goes" line and `.claude/rules/architecture.md` for
+  the project's real layout** (the bulletproof-react folders are web-specific). The ideas still hold:
+  one place per responsibility, hardware or I/O access behind one small module, no business logic in
+  UI or callback code, one-way dependencies. Replace the JS commands in `CLAUDE.md` with the ones from
+  the preset below.
+- **For firmware, add this hard rule to `CLAUDE.md`:** *"Never flash, write to a device, burn fuses or
+  transmit RF yourself. Build only, then tell the human exactly what to flash and how to undo it."*
+- `.gitattributes`, `docs/decisions/`, `docs/security-posture.md`, `.github/workflows/gitleaks.yml`,
+  `.github/dependabot.yml` (keep only its `github-actions` entry unless the project uses npm), and the
+  skills in Step 7. `repo-safety-audit` matters most here: run it on any third-party firmware, app or
+  library **before** building or flashing it.
+
+What gets **rebuilt with the language's own tools**, from `starter/other-stacks/`
+([README](starter/other-stacks/README.md)):
+
+1. Ask the human (ground rules) before installing the hooks, as for JS.
+2. Copy `pre-commit`, `check-guardrails.sh` and one preset into `.githooks/` (the preset becomes
+   `.githooks/guardrails.conf`), `end-of-turn-check.sh` into `.claude/hooks/`, `ci.yml` into
+   `.github/workflows/`, and `starter/.gitattributes`.
+
+   | Project | Preset | Format | Static analysis | Build ("typecheck") | Tests |
+   |---|---|---|---|---|---|
+   | Flipper Zero app (`application.fam`, built with `ufbt`) | `c-flipper.conf` | clang-format | cppcheck | `ufbt` | usually none |
+   | Other C/C++: ESP-IDF, PlatformIO, Arduino CLI, CMake | `c-generic.conf` (set `BUILD`) | clang-format | cppcheck | the project's build | host tests if any |
+   | Python | `python.conf` | `ruff format` | `ruff check` | `mypy` | `pytest` |
+
+   All presets also enforce the 300-line file cap and a complexity cap (lizard: complexity 15,
+   80-line functions, 6 parameters).
+3. **Use the project's existing style.** If it has a `.clang-format` or ruff config, keep it. A
+   Flipper app with none should copy the `.clang-format` from the firmware it targets, so the format
+   check matches upstream style. If the formatter would reformat most existing files, that's Step 5's
+   ratchet: ask the human whether to reformat once in its own commit, or start with the format check
+   empty (it says "not configured" rather than passing silently).
+4. Check which tools are installed. Don't install system tools or change global settings yourself:
+   list what's missing with the install command (for example `pip install lizard==1.26.1`,
+   `winget install LLVM.LLVM`, `apt install cppcheck`) and let the human run it. Leave a check empty
+   until its tool exists; never fake it with `true`.
+5. In `.claude/settings.json`, keep the deny rules and the `Stop` hook; drop npm-specific entries.
+6. Turn the hook on: `git config core.hooksPath .githooks`.
+7. Fill in the "Install tools" step in `ci.yml` with pinned versions, and set the branch.
+8. **Prove it:** `bash .githooks/check-guardrails.sh`. Every check that's configured must PASS; a
+   SKIP means that tool isn't set up yet, so report it. Then do the blocked-commit check from Step 6
+   with a file containing a syntax error.
+
+In the hand-back (Step 8), list every check that's still empty and why.
 
 ## Step 1: Agent rules (safe for any stack)
 
