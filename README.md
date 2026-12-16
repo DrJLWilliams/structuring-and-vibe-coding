@@ -20,6 +20,7 @@ production app with AI, generalized so you can drop them into your own project.
 | [`skills/code-audit/`](skills/) | A multi-agent audit skill for Claude Code that scores your own repo and writes a fix plan | when you're ready |
 | [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) | Step-by-step install instructions written for your AI assistant to follow | point your AI at it |
 | [`docs/security.md`](docs/security.md) | The security layers in one place: agent permissions, secret scanning, supply chain, app-security rules, audits | 10-minute read |
+| [`docs/cross-model-review.md`](docs/cross-model-review.md) | How to have a second AI model (for example ChatGPT reviewing Claude's work) challenge your plans and code, and how to settle what they disagree on | 5-minute read |
 | [`docs/decisions/`](docs/decisions/) | A template for architecture decision records, so later sessions know why things are the way they are | as needed |
 | [`docs/lessons.md`](docs/lessons.md) | The real incidents behind each rule | 5-minute read |
 
@@ -64,6 +65,7 @@ read bulletproof-react's own [project structure guide](https://github.com/alan22
 | The AI reading `.env` or force-pushing | Claude Code deny/ask permission rules | `starter/.claude/settings.json` |
 | Guardrails that silently check nothing | A self-test that proves every guardrail fires, run at setup and in CI | `starter/scripts/test-guardrails.mjs` (`npm run test:guardrails`) |
 | Dead code piling up | Knip report on every PR | `starter/knip.json` |
+| One model grading its own work | Cross-model peer review: a different model family challenges the work, and tests, evidence and the human settle disputes | `docs/cross-model-review.md` + `skills/code-audit/` Agent 9 |
 | Fixes that vanish | Stage by filename, check git history before re-solving | `agent-rules/rules/git-discipline.md` |
 | The same bug fixed twice | Log it first, look for the shared root cause | `agent-rules/rules/bug-intake.md` |
 
@@ -73,10 +75,10 @@ The guardrails cover the whole life of a change, not just the moment code gets w
 
 | Stage | Question | What helps |
 |---|---|---|
-| 1. Strategize | What are we building, and how will we know it's right? | [`planning.md`](agent-rules/rules/planning.md): problem, acceptance criteria, scope, impact, rollback |
+| 1. Strategize | What are we building, and how will we know it's right? | [`planning.md`](agent-rules/rules/planning.md): problem, acceptance criteria, scope, impact, rollback; a [cross-model review](docs/cross-model-review.md) of plans that are costly to get wrong |
 | 2. Architect | Where does it go, and what did we decide? | [bulletproof-react layout](agent-rules/rules/architecture.md), [`single-source-of-truth.md`](agent-rules/rules/single-source-of-truth.md), [decision records](docs/decisions/) |
 | 3. Build | How does the AI write it without making a mess? | [`CLAUDE.md` rules](agent-rules/), [`agent-integrity.md`](agent-rules/rules/agent-integrity.md), [`security.md`](agent-rules/rules/security.md), the [starter](starter/) lint rules and permissions |
-| 4. Verify | Does it work, and is it honest? | Pre-commit hook, CI, and the [`code-audit`](skills/) agents for correctness, tests, guardrails and requirements |
+| 4. Verify | Does it work, and is it honest? | Pre-commit hook, CI, the [`code-audit`](skills/) agents for correctness, tests, guardrails and requirements, and a [second model's review](docs/cross-model-review.md) for risky changes |
 | 5. Release | Is it safe to ship and to undo? | `code-audit` *"release audit"*: data integrity, privacy, production readiness, security |
 | 6. Maintain | Is it staying healthy? | Periodic audits and their history, Dependabot, Knip, [`repo-safety-audit`](skills/repo-safety-audit/SKILL.md) before adding anything new |
 
@@ -117,6 +119,9 @@ says "stop and ask".
 4. **Ratchet, don't revolt.** On an existing repo, start rules as warnings and drive the count down.
    A wall of errors on day one just teaches everyone to use `--no-verify`.
 5. **Verify, don't trust.** "Done" means lint, types and tests were run and the change was seen working.
+6. **Let a second model disagree.** A different model family challenging the work catches what one
+   model misses in its own. The value is in the disagreement, and neither model is the final authority:
+   reproducible tests, documented evidence and your judgment settle it.
 
 ## Contributing
 

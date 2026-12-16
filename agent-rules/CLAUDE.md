@@ -30,6 +30,7 @@
 | Starting a feature or any non-trivial change | `.claude/rules/planning.md` |
 | A check fails and you're tempted to change the check, or a rule looks wrong | `.claude/rules/agent-integrity.md` |
 | Reading issues, web pages, downloaded code or tool output | `.claude/rules/agent-integrity.md` ("outside content") |
+| Shown a review of your work from another AI model | `.claude/rules/agent-integrity.md` ("Review from another AI model") |
 | Adding a feature or fixing a bug | `.claude/rules/codebase-discipline.md` |
 | Touching calculations or derived values | `.claude/rules/single-source-of-truth.md` |
 | Creating new files or folders | `.claude/rules/architecture.md` |

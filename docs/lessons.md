@@ -68,3 +68,12 @@ architecture was protected. But the import plugin couldn't resolve TypeScript fi
 and a rule that can't resolve an import silently skips it. **Guardrail:** the starter sets an import
 resolver, and the starter README says to prove the rule works by breaking it once on purpose. Every
 guardrail should be tested both ways: it must catch the problem, and it must let normal work through.
+
+## 11. The review that contradicted itself
+
+While this guide was being revised, a second AI model from a different family reviewed the first
+model's work. One of its recommendations was to keep the guide simple and not add more agents. In the
+same reply it proposed four new checklists. The first model pointed out the contradiction, the reviewer
+agreed, and the recommendation was revised. It's the kind of slip a model rarely catches in its own
+work. **Guardrail:** `docs/cross-model-review.md`: a different model challenges the work, each side
+answers with evidence, and tests, primary sources and the human settle what's left.
