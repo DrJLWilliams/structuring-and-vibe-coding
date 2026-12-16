@@ -42,17 +42,18 @@ if OUT=$(sh .githooks/pre-commit 2>&1); then record ok "A clean file passes the 
 else record fail "A clean file passes the hook" "$(printf '%s' "$OUT" | grep 'COMMIT BLOCKED' | head -1)"; fi
 cleanup
 
-# 3-5. Each check on its own
-F="${TMP}_fmt.$EXT"; write "$F" "$UNFORMATTED_SNIPPET"
-if [ -z "$FORMAT_CHECK" ]; then record skip "Unformatted code is blocked" "FORMAT_CHECK not set"
-elif fails "$FORMAT_CHECK \"$F\""; then record ok "Unformatted code is blocked"
-else record fail "Unformatted code is blocked" "$FORMAT_CHECK passed it"; fi
-cleanup
-F="${TMP}_cx.$EXT"; write "$F" "$COMPLEX_SNIPPET"
-if [ -z "$COMPLEXITY" ]; then record skip "Overly complex function is blocked" "COMPLEXITY not set"
-elif fails "$COMPLEXITY \"$F\""; then record ok "Overly complex function is blocked"
-else record fail "Overly complex function is blocked" "$COMPLEXITY passed it"; fi
-cleanup
+# 3-6. Each check on its own. An empty check is a SKIP; a configured tool that isn't installed is a FAIL.
+check_one() { # $1 = name, $2 = var name, $3 = command, $4 = snippet, $5 = file suffix
+  F="${TMP}_$5.$EXT"; write "$F" "$4"
+  if [ -z "$3" ]; then record skip "$1" "$2 not set: nothing checks this"
+  elif ! command -v "${3%% *}" >/dev/null 2>&1; then record fail "$1" "'${3%% *}' is not installed or not on PATH"
+  elif fails "$3 \"$F\""; then record ok "$1"
+  else record fail "$1" "$3 passed it"; fi
+  cleanup
+}
+check_one "Unformatted code is blocked" FORMAT_CHECK "$FORMAT_CHECK" "$UNFORMATTED_SNIPPET" fmt
+check_one "Static analysis catches a real bug" LINT "$LINT" "${LINT_SNIPPET:-}" lint
+check_one "Overly complex function is blocked" COMPLEXITY "$COMPLEXITY" "$COMPLEX_SNIPPET" cx
 F="${TMP}_broken.$EXT"; write "$F" "$BROKEN_SNIPPET"
 if [ -z "$BUILD" ]; then record skip "Broken code fails the build" "BUILD not set"
 elif fails "$BUILD"; then record ok "Broken code fails the build"
@@ -76,5 +77,10 @@ else record ok "Hook scripts use LF line endings"; fi
 if [ "$(git config core.hooksPath)" = ".githooks" ]; then record ok "Git uses .githooks"
 else record fail "Git uses .githooks" "run: git config core.hooksPath .githooks"; fi
 
+# 9. Tests are configured (the self-test can't invent a failing test for your project)
+if [ -z "$TEST" ]; then record skip "Tests are configured" "TEST not set"
+else record ok "Tests are configured ($TEST)"; fi
+
 echo ""; echo "$PASS passed, $FAIL failed, $SKIP skipped"
+[ $SKIP -eq 0 ] || echo "Each SKIP is a check that isn't protecting you yet. List them for the human."
 [ $FAIL -eq 0 ]

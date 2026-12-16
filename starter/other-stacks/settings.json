@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(printenv *)",
+      "Bash(env)",
+      "Bash(git commit --no-verify *)",
+      "Bash(git commit -n *)",
+      "Bash(git push --no-verify *)",
+      "Bash(git config core.hooksPath *)",
+      "Bash(ufbt launch*)",
+      "Bash(ufbt flash*)",
+      "Bash(idf.py * flash*)",
+      "Bash(esptool* write_flash*)",
+      "Bash(esptool* burn*)",
+      "Bash(espefuse*)",
+      "Bash(pio run * -t upload*)",
+      "Bash(pio run * --target upload*)",
+      "Bash(arduino-cli upload *)",
+      "Bash(hackrf_spiflash*)",
+      "Bash(hackrf_transfer*)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(rm -rf *)",
+      "Bash(pip install *)",
+      "Bash(python -m pip install *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Edit(.githooks/**)",
+      "Edit(.github/workflows/**)",
+      "Edit(.claude/settings.json)",
+      "Edit(.claude/hooks/**)",
+      "Edit(.claude/rules/**)",
+      "Edit(CLAUDE.md)",
+      "Edit(AGENTS.md)",
+      "Edit(.clang-format)",
+      "Edit(pyproject.toml)",
+      "Edit(docs/guardrail-baseline.md)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/end-of-turn-check.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

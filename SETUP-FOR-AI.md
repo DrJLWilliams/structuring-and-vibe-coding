@@ -43,31 +43,49 @@ sketches, Python, ...) Don't force npm, ESLint or Husky into it. Follow
 
 ## Other stacks (C, firmware, Python)
 
-Order: do Step 1 (below) with the changes in the first list, then the numbered list here, then
-Steps 7 and 8. Skip Steps 2-6; this section replaces them.
+Order: do Step 0 with the questions below instead of the JavaScript ones, then Step 1 with the
+changes in the first list, then the numbered list here, then Steps 7 and 8. Skip Steps 2-6; this
+section replaces them.
 
-What carries over **unchanged**, whatever the language:
+**Step 0 for these projects** (read-only): find the build system (`application.fam` + `ufbt`,
+`platformio.ini`, `CMakeLists.txt`, `pyproject.toml`, ...), the target and its SDK or firmware
+version, which folders are the human's own code and which are forks or vendored code, any existing
+`.clang-format` or ruff config, existing tests, and tracked files that the build rewrites (for
+`ufbt`, every app's `.vscode/compile_commands.json`).
 
-- **Step 1, agent rules.** `CLAUDE.md`, `AGENTS.md`, the rule files and `CODING_CHECKLIST.md`. Edit
-  the "Project facts" and **rewrite the "Where code goes" line and `.claude/rules/architecture.md` for
-  the project's real layout** (the bulletproof-react folders are web-specific). The ideas still hold:
-  one place per responsibility, hardware or I/O access behind one small module, no business logic in
-  UI or callback code, one-way dependencies. Replace the JS commands in `CLAUDE.md` with the ones from
-  the preset below.
+What carries over **with edits**, whatever the language:
+
+- **Step 1, agent rules.** `CLAUDE.md`, `AGENTS.md`, the rule files and `CODING_CHECKLIST.md` are
+  written for JavaScript, so adapt each one, don't copy it as is:
+  - `CLAUDE.md`: edit "Project facts", replace the JS commands with the ones from the preset, and
+    rewrite hard rule 1 ("Zero ESLint errors") as "the pre-commit hook passes".
+  - **Rewrite the "Where code goes" line and `.claude/rules/architecture.md` for the project's real
+    layout** (the bulletproof-react folders are web-specific). The ideas still hold: one place per
+    responsibility, hardware or I/O access behind one small module, no business logic in UI or
+    callback code, one-way dependencies.
+  - `core-rules.md` and `CODING_CHECKLIST.md`: keep the language-neutral rules (file size, one
+    source of truth, no copy-paste, git discipline); delete the ESLint, React, TypeScript, npx and
+    vitest lines, or swap in the preset's tools.
+  - `security.md`: keep secrets, dependencies and supply chain; drop the web and database sections
+    if the project has neither.
 - **For firmware, add this hard rule to `CLAUDE.md`:** *"Never flash, write to a device, burn fuses or
   transmit RF yourself. Build only, then tell the human exactly what to flash and how to undo it."*
 - `.gitattributes`, `docs/decisions/`, `docs/security-posture.md`, `.github/workflows/gitleaks.yml`,
   `.github/dependabot.yml` (keep only its `github-actions` entry unless the project uses npm), and the
   skills in Step 7. `repo-safety-audit` matters most here: run it on any third-party firmware, app or
-  library **before** building or flashing it.
+  library **before** building or flashing it. `code-audit`'s tools assume JavaScript; skip it.
 
 What gets **rebuilt with the language's own tools**, from `starter/other-stacks/`
 ([README](starter/other-stacks/README.md)):
 
-1. Ask the human (ground rules) before installing the hooks, as for JS.
+1. Ask the human (ground rules) before installing the hooks, as for JS. Also ask which folders are
+   their own code: that becomes `INCLUDE_PATHS`, so forks and vendored code are left alone.
 2. Copy `pre-commit`, `check-guardrails.sh` and one preset into `.githooks/` (the preset becomes
-   `.githooks/guardrails.conf`), `end-of-turn-check.sh` into `.claude/hooks/`, `ci.yml` into
-   `.github/workflows/`, and `starter/.gitattributes`.
+   `.githooks/guardrails.conf`), create empty `.githooks/long-files.txt` and
+   `.githooks/complexity-baseline.txt`, copy `end-of-turn-check.sh` into `.claude/hooks/`,
+   `starter/other-stacks/settings.json` to `.claude/settings.json`, `ci.yml` into
+   `.github/workflows/`, and `starter/.gitattributes`. Add `.githooks/guardrails.local.conf` to
+   `.gitignore`.
 
    | Project | Preset | Format | Static analysis | Build ("typecheck") | Tests |
    |---|---|---|---|---|---|
@@ -76,24 +94,44 @@ What gets **rebuilt with the language's own tools**, from `starter/other-stacks/
    | Python | `python.conf` | `ruff format` | `ruff check` | `mypy` | `pytest` |
 
    All presets also enforce the 300-line file cap and a complexity cap (lizard: complexity 15,
-   80-line functions, 6 parameters).
+   80-line functions, 6 parameters). **A repo with several apps:** set `BUILD` to build each one
+   (the preset shows the loop) and `SAMPLE_DIR` to one app folder. Build only; never flash.
 3. **Use the project's existing style.** If it has a `.clang-format` or ruff config, keep it. A
-   Flipper app with none should copy the `.clang-format` from the firmware it targets, so the format
-   check matches upstream style. If the formatter would reformat most existing files, that's Step 5's
-   ratchet: ask the human whether to reformat once in its own commit, or start with the format check
-   empty (it says "not configured" rather than passing silently).
+   Flipper app with none should copy the `.clang-format` from the firmware it targets.
 4. Check which tools are installed. Don't install system tools or change global settings yourself:
    list what's missing with the install command (for example `pip install lizard==1.26.1`,
-   `winget install LLVM.LLVM`, `apt install cppcheck`) and let the human run it. Leave a check empty
-   until its tool exists; never fake it with `true`.
-5. In `.claude/settings.json`, keep the deny rules and the `Stop` hook; drop npm-specific entries.
+   `winget install Cppcheck.Cppcheck`, `apt install cppcheck`) and let the human run it. Leave a check
+   empty until its tool exists; never fake it with `true`. A tool that is installed but not on PATH
+   (on Windows, clang-format inside ufbt's toolchain) goes in `.githooks/guardrails.local.conf` as a
+   full path, e.g. `FORMAT_CHECK='C:/Users/me/.ufbt/toolchain/x86_64-windows/bin/clang-format.exe --dry-run --Werror'`.
+   Use a path without spaces.
+5. **Baseline against what CI sees, not what's staged.** Run `GUARDRAILS_ALL=1 sh .githooks/pre-commit`
+   and fix each existing failure the agreed way, or CI is red on its first push:
+   - files over 300 lines: add `path lines` to `.githooks/long-files.txt` (they may shrink, never grow);
+   - functions over the complexity limits: add `file:function` lines to
+     `.githooks/complexity-baseline.txt`;
+   - unformatted files: ask the human. Recommended: one formatting-only commit before anything else.
+     The alternative is leaving `FORMAT_CHECK` empty for now.
+   - files the build rewrites (e.g. `compile_commands.json`): `git rm --cached` them and add them to
+     `.gitignore`, with the human's yes.
+   Record each baseline and who approved it in `docs/guardrail-baseline.md`. Repeat until the
+   `GUARDRAILS_ALL=1` run passes.
 6. Turn the hook on: `git config core.hooksPath .githooks`.
-7. Fill in the "Install tools" step in `ci.yml` with pinned versions, and set the branch.
+7. Fill in the "Install tools" step in `ci.yml` with pinned versions (clang-format from PyPI at the
+   same version as the local one, lizard and its dependencies in a requirements file) and set the
+   branch. For `ufbt`, which can't pin a firmware release by name, have CI fail if `ufbt status`
+   doesn't show the expected target.
 8. **Prove it:** `bash .githooks/check-guardrails.sh`. Every check that's configured must PASS; a
-   SKIP means that tool isn't set up yet, so report it. Then do the blocked-commit check from Step 6
-   with a file containing a syntax error.
+   SKIP means nothing is protecting that check yet, so report it. Then two blocked commits: an
+   **unformatted** file (proves the format gate) and a **formatted file with a syntax error**
+   (proves the build gate; an unformatted one stops at the format check before the build runs).
 
-In the hand-back (Step 8), list every check that's still empty and why.
+**Windows:** run the hooks in **Git Bash**, not PowerShell's `bash` (often the WSL launcher). Mark the
+scripts executable for Mac and Linux teammates after `git add`:
+`git update-index --chmod=+x .githooks/pre-commit .githooks/check-guardrails.sh .claude/hooks/end-of-turn-check.sh`.
+The sandbox setting does nothing on native Windows (see the sandbox note in Step 8).
+
+In the hand-back (Step 8), list every check that's still empty or baselined, and why.
 
 ## Step 1: Agent rules (safe for any stack)
 
