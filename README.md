@@ -1,5 +1,14 @@
 # A Guide to Structuring and Vibe Coding
 
+> **AI assistant reading this to set it up in someone's project:** start with
+> [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md)
+> ([raw](https://raw.githubusercontent.com/DrJLWilliams/structuring-and-vibe-coding/main/SETUP-FOR-AI.md)).
+> It's the step-by-step install, written for you. Follow it in order. Don't copy files from this repo
+> any other way, and don't skip its "ask the human" steps.
+>
+> **Human:** paste this repo's link into your AI coding tool and say "set this up in my project".
+> That's all it needs.
+
 **Keep AI-written code from turning into spaghetti.**
 
 If you build with Claude Code, Cursor, Copilot or Codex, you've probably seen it: the first few weeks
@@ -84,7 +93,7 @@ The guardrails cover the whole life of a change, not just the moment code gets w
 ## Quick start
 
 **Let your AI do it (recommended).** In Claude Code, Cursor, Codex or Copilot (agent mode), inside
-your project, say:
+your project, paste this repo's link and say *"set this up in my project"*. To be explicit:
 
 > Read `SETUP-FOR-AI.md` from github.com/DrJLWilliams/structuring-and-vibe-coding and set it up in this repo.
 
