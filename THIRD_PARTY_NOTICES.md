@@ -13,7 +13,7 @@
 
 - **bulletproof-react**, https://github.com/alan2207/bulletproof-react, MIT License, Copyright (c) 2024
   Alan Alickovic. The feature-folder layout, the one-way import rule (shared → features → app) and the
-  no-barrel-files advice in `agent-rules/rules/architecture.md` and `starter/eslint.config.js` are adapted
+  no-barrel-files advice in `agent-rules/rules/architecture.md` and `starter/eslint.config.mjs` are adapted
   from its project-structure guide. No files were copied; the wording and config here are our own.
 
 ## Tools the configs call (not redistributed)

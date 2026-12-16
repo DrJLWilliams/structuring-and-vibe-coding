@@ -1,4 +1,4 @@
-# Maintainer check for this guide: installs the starter into a brand-new Vite app the way
+# Maintainer check for this guide: installs the starter into a brand-new Vite app and a Next.js app the way
 # SETUP-FOR-AI.md describes, then runs the guardrail self-test. Runs on changes and weekly,
 # so new releases of Vite, ESLint, TypeScript or npm can't quietly break the instructions.
 name: Starter self-test
@@ -17,8 +17,12 @@ permissions:
   contents: read
 
 jobs:
-  fresh-vite-app:
+  fresh-app:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [vite, next]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -27,4 +31,6 @@ jobs:
       - name: Upgrade npm (the .npmrc policy needs 11.16+)
         run: npm install -g npm@11 && npm -v
       - name: Install the starter into a fresh app and prove every guardrail fires
+        env:
+          TEMPLATE: ${{ matrix.template }}
         run: tools/try-starter.sh "$RUNNER_TEMP"

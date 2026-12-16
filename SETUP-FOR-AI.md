@@ -44,6 +44,11 @@ complexity limits; one-way imports) to the project's own tools instead of copyin
    section from what you learned in Step 0. If it **has** one: don't replace it. Append the "Hard
    rules" list and the "Read these when…" table, removing duplicates, and show the human the diff.
 3. If the target has no `AGENTS.md`, copy `agent-rules/AGENTS.md` (it points other assistants to `CLAUDE.md`).
+   If it **has** one (Next.js writes one, with its own agent rules between
+   `<!-- BEGIN:nextjs-agent-rules -->` markers), keep it: add the line `@AGENTS.md` at the end of
+   `CLAUDE.md` so Claude Code loads it too, and add one line **below** the markers in `AGENTS.md`:
+   "Also follow the project rules in `CLAUDE.md` and `.claude/rules/`." Never edit inside the
+   markers; `next dev` rewrites that block.
 4. Copy `agent-rules/CODING_CHECKLIST.md` to `<target>/.github/CODING_CHECKLIST.md`.
 
 **Verify:** every file path mentioned in the target's `CLAUDE.md` exists.
@@ -103,6 +108,17 @@ Other cases:
   `npm uninstall oxlint`, delete `.oxlintrc.json`, and let the fragment's `lint` script replace theirs.
 - If the project has a **customized** Biome or oxlint setup, **stop and ask** whether to switch to
   ESLint or keep theirs and only adopt the hook, CI and rules.
+- **Next.js (create-next-app):** three differences, all tested on Next.js 16.5:
+  - Add `@next/eslint-plugin-next` to the install. `eslint.config.mjs` turns on Next's
+    `core-web-vitals` rules automatically when it finds a `next.config.*` file.
+  - The template's `@types/node@^20` conflicts with Vitest (`ERESOLVE` on `@types/node`). Add
+    `@types/node@^24` to the same install command.
+  - The template ships its own `eslint.config.mjs` and the `eslint-config-next` package. If that
+    config is still the untouched default, show the human and, with their OK, replace it with this
+    guide's file and `npm uninstall eslint-config-next` (it bundles `eslint-plugin-react`, `eslint-plugin-import` and
+    `eslint-plugin-jsx-a11y`, which only declare support up to ESLint 9 even though the template
+    installs ESLint 10; this config uses their maintained replacements).
+    If they customized it, stop and ask.
 - If the project already has an ESLint 9 config with `eslint-plugin-import`, `eslint-plugin-react` or
   `eslint-plugin-jsx-a11y`, show the human that ESLint 9 has been end-of-life since August 2026 and
   those three plugins don't support ESLint 10; this guide's config uses their maintained replacements.
@@ -110,7 +126,7 @@ Other cases:
 ## Step 3: Config files
 
 Copy from `starter/` into the target root, keeping folder structure:
-`.husky/pre-commit`, `eslint.config.js`, `.prettierrc`, `knip.json`, `.github/workflows/ci.yml`,
+`.husky/pre-commit`, `.gitattributes`, `eslint.config.mjs`, `.prettierrc`, `knip.json`, `.github/workflows/ci.yml`,
 `.github/workflows/gitleaks.yml`, `.github/workflows/knip.yml`, `.github/dependabot.yml`,
 `.github/workflows/db-check.yml` (Supabase only), `.claude/settings.json`,
 `.claude/hooks/end-of-turn-check.sh`, `scripts/test-guardrails.mjs`, `scripts/audit-gate.mjs`.
@@ -118,23 +134,35 @@ Copy from `starter/` into the target root, keeping folder structure:
 - **Existing file with the same name:** show the human both versions and ask before replacing.
 - Merge `starter/package.fragment.json` into the target's `package.json` (`scripts` and
   `lint-staged`). Don't overwrite existing scripts with the same name; ask.
-- Edit `knip.json` `entry` to the project's real entry file (`src/main.tsx`, `src/app/layout.tsx`, …).
-- `eslint.config.js` discovers domains from the folders under `src/domains/`. If the project uses
+- Edit `knip.json` `entry` to the project's real entry file (`src/main.tsx` for Vite). For **Next.js**,
+  delete the `entry` line (Knip's Next.js plugin finds the routes under `src/app/` by itself) and the
+  `ignoreDependencies` line (it only exists so non-Next projects don't get a warning), and, if
+  it uses Tailwind, change `project` to `src/**/*.{ts,tsx,css}` so Knip sees Tailwind is in use.
+- `eslint.config.mjs` discovers domains from the folders under `src/domains/`. If the project uses
   `src/features/` instead, change `DOMAINS_DIR` and the paths in the zones to match.
 - If the project does **not** use Supabase, delete the lines from `# >>> SUPABASE` to `# <<< SUPABASE`
   in `.husky/pre-commit`, and don't copy `db-check.yml`. If it does, make sure `supabase` (CLI 3.x) is a
   dev dependency so the hook and CI use the same version.
 - `.claude/hooks/end-of-turn-check.sh` runs when the AI finishes a turn: it lints the files it changed
   and runs the typecheck, and sends the AI back to fix any errors before it reports "done". On macOS,
-  Linux and WSL run `chmod +x .claude/hooks/end-of-turn-check.sh`. On native Windows, Claude Code runs
-  hooks through Git Bash.
+  Linux and WSL run `chmod +x .claude/hooks/end-of-turn-check.sh`.
+- **Native Windows** (tested with PowerShell 5.1 and Git for Windows):
+  - Claude Code and Husky run hooks through **Git Bash**. Plain `bash` in PowerShell is often WSL's
+    launcher instead, so don't use it to test the hooks; `npm run test:guardrails` finds Git Bash itself.
+  - `.gitattributes` keeps the hook scripts on LF line endings. If the target already has one, merge
+    these lines into it. If the scripts were checked out before it existed, re-copy them.
+  - Windows can't set the executable bit, so mark the scripts for teammates on Mac and Linux:
+    `git update-index --chmod=+x .claude/hooks/end-of-turn-check.sh .husky/pre-commit` (after `git add`).
+  - Merge `package.json` by editing the file. Don't use `node -e '...'` one-liners: PowerShell strips
+    the inner quotes.
 - `.claude/settings.json`: if the target already has one, **merge** the `permissions.deny` and
   `permissions.ask` lists into it; never drop the human's existing rules. Show the human the result.
 - Copy `docs/decisions/` (README and template) to `<target>/docs/decisions/`.
 - Copy `docs/security-posture-template.md` to `<target>/docs/security-posture.md` and fill in what
   you learned in Step 0. Mark anything you couldn't confirm as "unknown", not as protected.
-- If the project's typecheck is not `tsc -b --noEmit` (for example Next.js with a single
-  `tsconfig.json`), confirm `npm run typecheck` actually reports a deliberate type error (Step 6).
+- `tsc -b --noEmit` also works on a single `tsconfig.json` such as Next.js's (tested). If the
+  project already has a different typecheck script, confirm it actually reports a deliberate type
+  error (Step 6 does this for you).
 
 ## Step 4: Turn on the hook
 
@@ -174,14 +202,18 @@ npm run test:guardrails
 
 It writes throwaway files under `src/`, checks that each guardrail fires (three import boundaries,
 the 300-line cap, hook rules, missing keys, unsafe links, accessibility, duplicate code, complexity,
-typecheck, tests, the end-of-turn hook, and that npm is really enforcing `.npmrc`), then deletes them.
-Every line must say PASS. A FAIL means that guardrail is configured but not working: fix it, don't
+typecheck, tests, LF line endings on the hook scripts, the end-of-turn hook, and that npm is really
+enforcing `.npmrc`), then deletes them. Every line must say PASS. On native Windows, the end-of-turn
+hook check needs Git for Windows; it SKIPs if Git Bash can't be found. A FAIL means that guardrail is configured but not working: fix it, don't
 skip it. If a boundary test fails, the import resolver isn't resolving the project's files or aliases.
 
 Then prove the hook itself blocks a commit: stage a throwaway file containing
 `export const bad: number = "x"`, run `git commit`, confirm **COMMIT BLOCKED**, then unstage and delete it.
 
-Report the self-test output and the commit result to the human.
+Then run `node scripts/audit-gate.mjs` once: it should end with "no unexcepted high or critical
+advisories" (or list real ones for the human).
+
+Report the self-test output, the commit result and the audit result to the human.
 
 ## Step 7: Optional skills
 

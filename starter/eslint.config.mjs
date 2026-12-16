@@ -50,8 +50,21 @@ const domainZones = [
   },
 ]
 
+// ---------------------------------------------------------------------------
+// Next.js: detected from next.config.*. Adds Next's own rules (core web vitals) and
+// skips the Vite-only fast-refresh rule. Needs: npm i -D @next/eslint-plugin-next
+// ---------------------------------------------------------------------------
+const IS_NEXT = ['next.config.js', 'next.config.mjs', 'next.config.ts'].some((f) => existsSync(f))
+const nextConfigs = IS_NEXT
+  ? [(await import('@next/eslint-plugin-next')).default.configs['core-web-vitals']]
+  : []
+
 export default defineConfig([
-  globalIgnores(['dist', 'build', 'coverage', 'node_modules', '*.config.js', '*.config.ts']),
+  globalIgnores([
+    'dist', 'build', 'coverage', 'node_modules', '*.config.js', '*.config.ts', '*.config.mjs',
+    '.next', 'out', 'next-env.d.ts',
+  ]),
+  ...nextConfigs,
 
   {
     files: ['**/*.{ts,tsx}'],
@@ -59,7 +72,7 @@ export default defineConfig([
       js.configs.recommended,
       ...tseslint.configs.recommended,
       reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
+      ...(IS_NEXT ? [] : [reactRefresh.configs.vite]),
     ],
     plugins: { '@eslint-react': eslintReact, sonarjs, 'import-x': importX, 'jsx-a11y-x': jsxA11y },
     languageOptions: {
@@ -121,7 +134,7 @@ export default defineConfig([
       '@eslint-react/no-unstable-context-value': 'warn',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      ...(IS_NEXT ? {} : { 'react-refresh/only-export-components': ['warn', { allowConstantExport: true }] }),
 
       // -- Accessibility (as warnings so you can fix incrementally) -------------
       ...Object.fromEntries(

@@ -4,7 +4,7 @@
 // It writes throwaway fixture files under src/, checks each one, and always deletes them.
 // Re-run it after upgrading ESLint, TypeScript, Vitest, npm or Node, or after editing any guardrail.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ESLint } from 'eslint'
 
@@ -80,16 +80,30 @@ record('Unit tests catch a wrong value', vt.status !== 0, vt.status === 0 ? 'fai
 cleanup()
 
 // ---------- 4. End-of-turn hook sends the AI back on errors --------------------------------
+// Claude Code runs hooks with bash: Git Bash on native Windows. Plain `bash` on a Windows PATH is
+// often WSL's launcher, which is not what Claude Code uses, so look for Git Bash there instead.
+function findBash() {
+  if (process.platform !== 'win32') return 'bash'
+  const dirs = [process.env.ProgramW6432, process.env.ProgramFiles, process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Programs')]
+  const candidates = dirs.filter(Boolean).map((d) => join(d, 'Git', 'bin', 'bash.exe'))
+  const gitExec = spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout?.trim()
+  if (gitExec) candidates.push(join(gitExec, '..', '..', '..', 'bin', 'bash.exe')) // <git>/mingw64/libexec/git-core
+  return candidates.find((c) => existsSync(c)) ?? null
+}
 const hook = '.claude/hooks/end-of-turn-check.sh'
-if (existsSync(hook) && process.platform !== 'win32') {
+const crlf = ['.husky/pre-commit', hook].filter((f) => existsSync(f) && readFileSync(f, 'utf8').includes('\r\n'))
+record('Hook scripts use LF line endings', crlf.length === 0, crlf.length ? `CRLF in ${crlf.join(', ')}: add .gitattributes, then re-checkout` : '')
+const bash = findBash()
+if (existsSync(hook) && bash) {
   write(`src/${TAG}/hookcheck.ts`, `export const bad: number = 'x'\n`)
-  const h = spawnSync('bash', [hook], { input: '{"stop_hook_active":false}', encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd() } })
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd() }
+  const h = spawnSync(bash, [hook], { input: '{"stop_hook_active":false}', encoding: 'utf8', env })
   record('End-of-turn hook blocks on errors', h.status === 2, `exit ${h.status}`)
-  const h2 = spawnSync('bash', [hook], { input: '{"stop_hook_active":true}', encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd() } })
+  const h2 = spawnSync(bash, [hook], { input: '{"stop_hook_active":true}', encoding: 'utf8', env })
   record('End-of-turn hook never loops', h2.status === 0, `exit ${h2.status}`)
   cleanup()
 } else {
-  record('End-of-turn hook blocks on errors', null, existsSync(hook) ? 'skipped on native Windows (run from WSL or Git Bash)' : 'hook not installed')
+  record('End-of-turn hook blocks on errors', null, existsSync(hook) ? 'Git Bash not found (install Git for Windows)' : 'hook not installed')
 }
 
 // ---------- 5. npm supply-chain policy is actually in force --------------------------------

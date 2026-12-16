@@ -1,13 +1,16 @@
 # Starter kit: hooks, lint rules and CI
 
 Copy-in configuration for a **TypeScript + React** repo (Vite, Next.js or similar).
-Tested on a fresh `npm create vite@latest -- --template react-ts` app (Vite 8) in December 2026, with
-ESLint 10, TypeScript 5.9, Vitest 5 and npm 11.21. `tools/try-starter.sh` repeats that test; CI runs it weekly.
+Tested in December 2026 on fresh Vite 8 (`npm create vite@latest -- --template react-ts`) and
+Next.js 16.5 (`create-next-app`) apps with ESLint 10, TypeScript 5.9, Vitest 5 and npm 11.21, and on
+native Windows (PowerShell, Git for Windows). `tools/try-starter.sh` repeats the Vite and Next.js
+tests; CI runs both weekly.
 
 | File | What it does |
 |---|---|
 | `.husky/pre-commit` | Blocks a commit unless staged files lint clean, the project typechecks, and unit tests pass. When database migrations are staged, also runs the Supabase security advisor (delete that block if you don't use Supabase) |
-| `eslint.config.js` | The anti-spaghetti rules: 300-line files, complexity caps, duplicate-code detection, domain boundaries |
+| `.gitattributes` | Keeps the hook scripts on LF line endings, so they still run after a Windows checkout |
+| `eslint.config.mjs` | The anti-spaghetti rules: 300-line files, complexity caps, duplicate-code detection, domain boundaries; turns on Next.js's own rules when it finds `next.config.*` |
 | `.prettierrc` | One formatting style, so diffs show logic changes instead of whitespace noise |
 | `knip.json` | Finds dead files, exports and dependencies |
 | `package.fragment.json` | Scripts and `lint-staged` config to merge into your `package.json` |
@@ -18,7 +21,7 @@ ESLint 10, TypeScript 5.9, Vitest 5 and npm 11.21. `tools/try-starter.sh` repeat
 | `scripts/test-guardrails.mjs` | `npm run test:guardrails`: proves every guardrail actually fires, using throwaway files. Run it after any upgrade; CI runs it on every push |
 | `scripts/audit-gate.mjs` | The CI dependency audit: blocks high/critical advisories in production packages unless `audit-exceptions.json` has a dated, approved, unexpired exception |
 | `.github/dependabot.yml` | Weekly grouped updates for npm packages and the SHA-pinned GitHub Actions |
-| `.npmrc` | Supply-chain policy: skip package versions under 7 days old, registry-only dependencies (npm 11.10+ / Node 24) |
+| `.npmrc` | Supply-chain policy: skip package versions under 7 days old, registry-only dependencies, reviewed install scripts (npm 11.16+) |
 | `.claude/settings.json` | Claude Code permissions: deny reading `.env` and keys, ask before commit, push, installs, deploys and guardrail edits; sandbox on; registers the end-of-turn check |
 | `.claude/hooks/end-of-turn-check.sh` | When the AI finishes a turn, lints the files it changed and runs the typecheck; on errors it sends the AI back to fix them instead of saying "done" |
 
@@ -50,6 +53,11 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
    > `@eslint-react/eslint-plugin` and `eslint-plugin-jsx-a11y-x`. `npm run test:guardrails` proves the
    > rules still fire.
 
+   > **Next.js:** also add `@next/eslint-plugin-next @types/node@^24` (the template's `@types/node@^20`
+   > conflicts with Vitest). Replace the template's `eslint.config.mjs` with this one and
+   > `npm uninstall eslint-config-next`; this config turns on Next's rules when it sees `next.config.*`.
+   > In `knip.json`, delete the `entry` and `ignoreDependencies` lines and add `css` to `project` if you use Tailwind. Details in [`../SETUP-FOR-AI.md`](../SETUP-FOR-AI.md) Step 2.
+
 3. **Copy the other files** in this folder into your repo root (keep the folder structure).
 4. **Merge `package.fragment.json`** into your `package.json` (`scripts` and `lint-staged`), then delete the fragment.
 5. **Turn on the hook:** `npm run prepare` (this runs `husky`, which wires `.husky/pre-commit` into git).
@@ -62,7 +70,7 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
    npx knip
    ```
 
-7. **Domains are automatic.** `eslint.config.js` reads the folder names under `src/domains/`. If you use `src/features/`, change `DOMAINS_DIR` and the zone paths.
+7. **Domains are automatic.** `eslint.config.mjs` reads the folder names under `src/domains/`. If you use `src/features/`, change `DOMAINS_DIR` and the zone paths.
 8. **Approve install scripts.** `.npmrc` sets `strict-allow-scripts=true`, so the first `npm install` fails until you review packages that run install scripts: `npm approve-scripts --allow-scripts-pending` lists them, `npm approve-scripts <name>` approves one. If it lists nothing (true for a fresh Vite 8 app), there's nothing to approve.
 9. **Prove it works:** `npm run test:guardrails`. Every line should say PASS.
 

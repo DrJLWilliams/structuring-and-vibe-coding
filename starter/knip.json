@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@latest/schema.json",
   "entry": ["src/main.tsx"],
+  "ignoreDependencies": ["@next/eslint-plugin-next"],
   "project": ["src/**/*.{ts,tsx}"]
 }

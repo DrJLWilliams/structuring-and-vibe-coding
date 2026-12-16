@@ -39,7 +39,7 @@ then **allow**. The starter file:
   the hook (`--no-verify`, `HUSKY=0`, `SKIP_DB_ADVISOR`);
 - **asks** before `git commit`, `git push`, `git reset --hard`, `git clean`, `rm -rf`,
   `npm install`, `npm publish`, `supabase db push`, deploy CLIs, and `curl`/`wget`;
-- **asks before editing the guardrails themselves**: `eslint.config.js`, `tsconfig*.json`, the hook,
+- **asks before editing the guardrails themselves**: `eslint.config.mjs`, `tsconfig*.json`, the hook,
   CI workflows, `.npmrc`, `knip.json`, `CLAUDE.md`, `AGENTS.md`, the rule files and this settings
   file. An AI that hits a failing check can't quietly loosen it (see
   [`agent-integrity.md`](../agent-rules/rules/agent-integrity.md));
@@ -74,8 +74,8 @@ the key has already left your machine.
 
 - **`.npmrc`**: `min-release-age=7` refuses package versions less than 7 days old, which is when
   most hijacked releases get caught and pulled. `allow-git=none` and `allow-remote=none` block
-  dependencies fetched from git URLs or raw tarballs. These settings need npm 11.10 or newer
-  (Node 24). Older npm ignores them, so check with `npm -v`. To let one urgent fix through
+  dependencies fetched from git URLs or raw tarballs. These settings need npm 11.16 or newer
+  (`npm install -g npm@11`). Older npm ignores them, so check with `npm -v`. To let one urgent fix through
   sooner, list the package in `min-release-age-exclude` in a reviewed change.
 - **Actions pinned to a commit SHA**: a tag like `@v5` can be moved to malicious code; a SHA can't.
   Dependabot's `github-actions` entry keeps the pins up to date.

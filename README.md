@@ -44,8 +44,8 @@ read bulletproof-react's own [project structure guide](https://github.com/alan22
 
 | Problem | Guardrail | Where |
 |---|---|---|
-| Giant files nobody can change | Hard 300-line limit per file, enforced at commit | `starter/eslint.config.js` |
-| Tangled logic | Complexity and nesting caps | `starter/eslint.config.js` |
+| Giant files nobody can change | Hard 300-line limit per file, enforced at commit | `starter/eslint.config.mjs` |
+| Tangled logic | Complexity and nesting caps | `starter/eslint.config.mjs` |
 | Copy-paste everywhere | Duplicate-function and duplicate-string detection; "search before you write" rule | ESLint + `agent-rules/rules/codebase-discipline.md` |
 | Same fix needed in 25 places | "Fix at the source" rule | `agent-rules/rules/codebase-discipline.md` |
 | Screens that disagree | "Calculate once, display everywhere" | `agent-rules/rules/single-source-of-truth.md` |

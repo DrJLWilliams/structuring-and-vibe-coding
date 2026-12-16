@@ -1,0 +1,4 @@
+# Shell scripts must keep LF line endings, even on a Windows checkout with core.autocrlf=true.
+# With CRLF, bash fails with "$'\r': command not found".
+*.sh text eol=lf
+starter/.husky/* text eol=lf

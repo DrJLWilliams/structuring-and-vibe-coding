@@ -17,7 +17,11 @@ const today = new Date().toISOString().slice(0, 10)
 
 let report
 try {
-  report = execFileSync('npm', ['audit', '--omit=dev', '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  report = execFileSync('npm', ['audit', '--omit=dev', '--json'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    shell: process.platform === 'win32', // npm is npm.cmd on Windows
+  })
 } catch (err) {
   report = err.stdout // npm audit exits non-zero when it finds anything; the JSON is still on stdout
 }

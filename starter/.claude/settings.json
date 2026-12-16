@@ -40,7 +40,7 @@
       "Bash(curl *)",
       "Bash(wget *)",
       "Bash(npm approve-scripts *)",
-      "Edit(eslint.config.js)",
+      "Edit(eslint.config.*)",
       "Edit(tsconfig*.json)",
       "Edit(.husky/**)",
       "Edit(.github/workflows/**)",
