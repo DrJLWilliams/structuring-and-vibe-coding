@@ -76,14 +76,19 @@ Copy from `starter/` into the target root, keeping folder structure:
 - Merge `starter/package.fragment.json` into the target's `package.json` (`scripts` and
   `lint-staged`). Don't overwrite existing scripts with the same name; ask.
 - Edit `knip.json` `entry` to the project's real entry file (`src/main.tsx`, `src/app/layout.tsx`, …).
-- In `eslint.config.js`, set `DOMAINS` to the folder names under `src/domains/` (or `src/features/`;
-  if the project uses `features/`, change the paths in the zones to match).
+- `eslint.config.js` discovers domains from the folders under `src/domains/`. If the project uses
+  `src/features/` instead, change `DOMAINS_DIR` and the paths in the zones to match.
 - If the project does **not** use Supabase, delete the "Database security (Supabase)" block from
   `.husky/pre-commit`.
-- `.npmrc` needs npm 11.10+ (`npm -v`). If the project is on older npm, still copy it, and tell the
+- `.npmrc` sets `strict-allow-scripts=true`, so the next `npm install` fails until packages with
+  install scripts are approved. Run `npm approve-scripts --allow-scripts-pending`, show the human the
+  list, and approve only the ones they OK (`npm approve-scripts <name>`). Never use `--all` or
+  `--dangerously-allow-all-scripts`.
+- `.npmrc` needs npm 11.16+ for install-script approval and 11.10+ for the rest (`npm -v`). If the project is on older npm, still copy it, and tell the
   human the supply-chain settings only take effect after upgrading to Node 24.
 - `.claude/settings.json`: if the target already has one, **merge** the `permissions.deny` and
   `permissions.ask` lists into it; never drop the human's existing rules. Show the human the result.
+- Copy `docs/decisions/` (README and template) to `<target>/docs/decisions/`.
 - Copy `docs/security-posture-template.md` to `<target>/docs/security-posture.md` and fill in what
   you learned in Step 0. Mark anything you couldn't confirm as "unknown", not as protected.
 - If the project's typecheck is not `tsc -b --noEmit` (for example Next.js with a single
@@ -110,8 +115,11 @@ npx knip
 ```
 
 - If ESLint reports **errors** you can't fix safely in this session (for example, many files over
-  300 lines), change those rules to `'warn'` in `eslint.config.js`, list them for the human, and
-  suggest a plan to ratchet them back to `'error'`. Do not refactor large files without asking.
+  300 lines), **stop and ask the human** before changing any rule. Show the rule, the count and the
+  worst files. Only with their OK, change those rules to `'warn'`.
+- Record every downgraded rule and its starting count in `<target>/docs/guardrail-baseline.md`
+  (rule, count, date, who approved, target date to return to `'error'`). From then on the count may go
+  down or stay flat, never up. Do not refactor large files without asking.
 - Fix only mechanical issues automatically (formatting, unused imports, `rel="noreferrer"`).
 
 ## Step 6: Prove the guardrails work (required)
@@ -122,7 +130,7 @@ that you then remove, confirm each of these **fails** the commit, and that a nor
 1. A `.ts` file over 300 lines → `max-lines` error.
 2. `export const bad: number = "x"` → typecheck error.
 3. A test that asserts the wrong value → test failure.
-4. If `DOMAINS` is set: one domain importing another → `import/no-restricted-paths` error. If it
+4. With two throwaway folders under `src/domains/`: one domain importing another → `import/no-restricted-paths` error. If it
    doesn't fail, the import resolver isn't resolving the project's files or aliases: install
    `eslint-import-resolver-typescript` and set `'import/resolver': { typescript: true }`.
 

@@ -20,6 +20,7 @@ production app with AI, generalized so you can drop them into your own project.
 | [`skills/code-audit/`](skills/) | A multi-agent audit skill for Claude Code that scores your own repo and writes a fix plan | when you're ready |
 | [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) | Step-by-step install instructions written for your AI assistant to follow | point your AI at it |
 | [`docs/security.md`](docs/security.md) | The security layers in one place: agent permissions, secret scanning, supply chain, app-security rules, audits | 10-minute read |
+| [`docs/decisions/`](docs/decisions/) | A template for architecture decision records, so later sessions know why things are the way they are | as needed |
 | [`docs/lessons.md`](docs/lessons.md) | The real incidents behind each rule | 5-minute read |
 
 ## The structure: bulletproof-react
@@ -48,7 +49,11 @@ read bulletproof-react's own [project structure guide](https://github.com/alan22
 | Copy-paste everywhere | Duplicate-function and duplicate-string detection; "search before you write" rule | ESLint + `agent-rules/rules/codebase-discipline.md` |
 | Same fix needed in 25 places | "Fix at the source" rule | `agent-rules/rules/codebase-discipline.md` |
 | Screens that disagree | "Calculate once, display everywhere" | `agent-rules/rules/single-source-of-truth.md` |
-| Code dumped anywhere | Feature folders, with cross-feature imports blocked by lint | `agent-rules/rules/architecture.md` + ESLint |
+| Coding before understanding the problem | Written plan with acceptance criteria and scope before any non-trivial change | `agent-rules/rules/planning.md` |
+| The AI "fixing" a failure by weakening the check | Never disable rules, skip tests or edit expected values without approval; guardrail files need approval to edit | `agent-rules/rules/agent-integrity.md` + `starter/.claude/settings.json` |
+| Business rules changed quietly | Formulas, rounding and defaults are decisions, not implementation details | `agent-rules/rules/agent-integrity.md` |
+| "Done!" with nothing run | Evidence-based completion report | `agent-rules/rules/agent-integrity.md` |
+| Code dumped anywhere | Feature folders (auto-discovered), with cross-feature imports blocked by lint | `agent-rules/rules/architecture.md` + ESLint |
 | Over-engineering | "Three similar lines beat a premature abstraction" | `agent-rules/rules/dont-over-engineer.md` |
 | Type errors reaching main | Typecheck in the hook and in CI | `starter/.husky/pre-commit` |
 | Broken features reaching main | Unit tests in the hook and in CI | `starter/.husky/pre-commit` |
@@ -60,6 +65,19 @@ read bulletproof-react's own [project structure guide](https://github.com/alan22
 | Dead code piling up | Knip report on every PR | `starter/knip.json` |
 | Fixes that vanish | Stage by filename, check git history before re-solving | `agent-rules/rules/git-discipline.md` |
 | The same bug fixed twice | Log it first, look for the shared root cause | `agent-rules/rules/bug-intake.md` |
+
+## The workflow: six stages
+
+The guardrails cover the whole life of a change, not just the moment code gets written.
+
+| Stage | Question | What helps |
+|---|---|---|
+| 1. Strategize | What are we building, and how will we know it's right? | [`planning.md`](agent-rules/rules/planning.md): problem, acceptance criteria, scope, impact, rollback |
+| 2. Architect | Where does it go, and what did we decide? | [bulletproof-react layout](agent-rules/rules/architecture.md), [`single-source-of-truth.md`](agent-rules/rules/single-source-of-truth.md), [decision records](docs/decisions/) |
+| 3. Build | How does the AI write it without making a mess? | [`CLAUDE.md` rules](agent-rules/), [`agent-integrity.md`](agent-rules/rules/agent-integrity.md), [`security.md`](agent-rules/rules/security.md), the [starter](starter/) lint rules and permissions |
+| 4. Verify | Does it work, and is it honest? | Pre-commit hook, CI, and the [`code-audit`](skills/) agents for correctness, tests, guardrails and requirements |
+| 5. Release | Is it safe to ship and to undo? | `code-audit` *"release audit"*: data integrity, privacy, production readiness, security |
+| 6. Maintain | Is it staying healthy? | Periodic audits and their history, Dependabot, Knip, [`repo-safety-audit`](skills/repo-safety-audit/SKILL.md) before adding anything new |
 
 ## Quick start
 

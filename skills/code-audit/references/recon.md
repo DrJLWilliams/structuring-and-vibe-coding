@@ -66,8 +66,18 @@ Record every decision in `run.json`, as `{ agent, enabled, reason }`.
 
 - `on` → run.
 - `off` → skip.
-- `auto` (the default) → run only if `finance.detected` is true. That requires at least 2 independent signal categories (see detect-stack). Billing and payments code (Stripe, checkout, subscriptions, invoices) is excluded from the signals.
+- `auto` (the default) → run if **any** of these is true:
+  - `finance.detected` (at least 2 independent signal categories, see detect-stack; billing and payments code such as Stripe, checkout, subscriptions and invoices is excluded from the signals);
+  - the profile lists `layout.engineDirs`;
+  - the profile's *Critical outputs* section has content.
+  Record which condition fired.
 - Skipping writes one header line, never an error.
+
+**Agent 10:** runs unless the profile says `agents.guardrails: off`.
+
+**Agent 11:** `auto` runs if the profile's `requirementsDocs` is non-empty, or any of `docs/plans/`, `docs/requirements/`, `docs/specs/`, `PRD*.md`, `SPEC*.md` exist. Record the sources found.
+
+**Agent 12:** `auto` runs if any of `supabase/`, `prisma/`, `drizzle/`, `migrations/`, the profile's `layout.migrationsDir`, `Dockerfile`, `vercel.json`, `netlify.toml`, `railway.*`, `fly.toml`, or `layout.server` exists. Release mode forces it on.
 
 **E2E:** this skill does not run end-to-end suites. Agent 1D counts e2e test cases statically, and Agent 5 reviews them for honesty; neither starts servers or runs them.
 

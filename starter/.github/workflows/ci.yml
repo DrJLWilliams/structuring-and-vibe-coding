@@ -30,6 +30,12 @@ jobs:
         run: npx vitest run
       - name: Build
         run: npm run build
-      - name: Dependency audit
-        run: npm audit --audit-level=high
-        continue-on-error: true # report, don't block: some advisories are noise
+      # Blocks on high or critical advisories in the packages your users actually run.
+      # No fix available yet? Don't add continue-on-error. Pin a patched version with
+      # "overrides" in package.json, or record a dated exception (package, advisory,
+      # why it isn't reachable, review date) in docs/security-posture.md and get a
+      # human to approve it. See docs/security.md, section 5.
+      - name: Dependency audit (production, blocking)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Dependency audit (dev tools, report only)
+        run: npm audit --audit-level=high || echo "::warning::High-severity advisories in dev dependencies. Review them."

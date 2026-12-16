@@ -35,9 +35,16 @@ Claude Code checks every tool call against `.claude/settings.json`: **deny** fir
 then **allow**. The starter file:
 
 - **denies** reading `.env*` (except `.env.example`), `*.pem`, `*.key`, `~/.ssh`, `~/.aws` and
-  `~/.npmrc`, and denies `git push --force`, `printenv` and `env`;
+  `~/.npmrc`; denies `git push --force`, `printenv` and `env`; and denies every way of skipping
+  the hook (`--no-verify`, `HUSKY=0`, `SKIP_DB_ADVISOR`);
 - **asks** before `git commit`, `git push`, `git reset --hard`, `git clean`, `rm -rf`,
-  `npm install`, `npm publish`, `supabase db push`, deploy CLIs, and `curl`/`wget`.
+  `npm install`, `npm publish`, `supabase db push`, deploy CLIs, and `curl`/`wget`;
+- **asks before editing the guardrails themselves**: `eslint.config.js`, `tsconfig*.json`, the hook,
+  CI workflows, `.npmrc`, `knip.json`, `CLAUDE.md`, `AGENTS.md`, the rule files and this settings
+  file. An AI that hits a failing check can't quietly loosen it (see
+  [`agent-integrity.md`](../agent-rules/rules/agent-integrity.md));
+- **turns on the Bash sandbox** (`"sandbox": {"enabled": true}`) on macOS, Linux and WSL2, which
+  isolates commands' filesystem and network access. It isn't available on native Windows; use WSL2.
 
 Rules are a safety net, not a sandbox. A determined command can still find another route, which is
 why the other layers exist. If you use another assistant, set up its equivalent (most have an
@@ -46,9 +53,11 @@ allow/ask list).
 ## 3. Pre-commit hook
 
 The hook blocks the commit on lint errors, type errors or failing tests. When a database migration
-is staged and the Supabase CLI is installed, it also runs the Supabase security advisor, which flags
-tables without row-level security and functions with unsafe settings. Not on Supabase? Swap in your
-database's equivalent or delete that step.
+is staged, it applies it to your **local** Supabase stack (never the hosted project) and runs the
+security advisor on the result, which flags tables without row-level security and functions with
+unsafe settings. If the check can't run, the commit is blocked as **unverified** rather than waved
+through; a human can override with `SKIP_DB_ADVISOR=1`, and the AI is denied that override. Not on
+Supabase? Swap in your database's equivalent or delete that step.
 
 ## 4. Secret scanning
 
@@ -65,8 +74,14 @@ the key has already left your machine.
   sooner, list the package in `min-release-age-exclude` in a reviewed change.
 - **Actions pinned to a commit SHA**: a tag like `@v5` can be moved to malicious code; a SHA can't.
   Dependabot's `github-actions` entry keeps the pins up to date.
+- **Install scripts need approval** (`strict-allow-scripts=true`, npm 11.16+). Install scripts are
+  how most malicious packages run code on your machine. `npm install` fails until a human reviews
+  and approves each package that has them (`npm approve-scripts <name>`).
 - **Dependabot** opens grouped weekly PRs for minor and patch updates.
-- **`npm audit --audit-level=high`** runs in CI.
+- **`npm audit` blocks CI** on high or critical advisories in production dependencies, and reports
+  (without blocking) on dev tools. When no fix exists yet, pin a patched transitive version with
+  `overrides` in `package.json`, or record a dated, human-approved exception in your posture file.
+  Never silence it with `continue-on-error`.
 - **Rule:** the AI asks before adding a dependency, and says why the standard library or an existing
   dependency won't do.
 

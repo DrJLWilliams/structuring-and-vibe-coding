@@ -1,10 +1,10 @@
-# Agent 2: Domain / Financial Correctness (gated)
+# Agent 2: Domain / Business-Rule Correctness (gated)
 
-> **ID prefix:** FC · **Runs only when** the profile sets `agents.domainCorrectness: on`, or `auto` with finance signals detected (recon §5). Otherwise the orchestrator skips it with one header line.
+> **ID prefix:** FC · **Runs only when** the profile sets `agents.domainCorrectness: on`, or `auto` when recon finds finance signals, `layout.engineDirs`, or a filled-in *Critical outputs* section (recon §5). Otherwise the orchestrator skips it with one header line.
 > **Reads:** `global-rules.md`, repo profile, pack `agent-2.md` if any
 
 ## Mission
-Answer one question: **is the math actually correct?** Find places where the calculation core can produce **economically or mathematically wrong results**. This is not a style, structure or UI audit.
+Answer one question: **are the calculations and business rules actually correct?** Find places where the calculation or business-rule core (pricing, scheduling, eligibility, inventory, scoring, finance) can produce **wrong results**. This is not a style, structure or UI audit.
 
 ## Scope
 - **Pack present:** use the pack's module table.
@@ -12,7 +12,7 @@ Answer one question: **is the math actually correct?** Find places where the cal
 
 ## What to find
 1. Mathematically incorrect formulas: wrong arithmetic, compounding or annualization.
-2. Domain-incorrect outputs: results that violate the field's fundamentals. Use the pack's standards; otherwise use standard finance or accounting conventions, and **cite** the convention you rely on.
+2. Domain-incorrect outputs: results that violate the field's fundamentals. Use the pack's standards; otherwise the profile's Principles, then the field's standard conventions (accounting for finance, calendar rules for scheduling, and so on), and **cite** the convention you rely on.
 3. Silent acceptance of invalid input (zero denominators, negative rates, NaN) that produces valid-looking output.
 4. Missing bounds or validation: percentages over 100%, negative balances with no modeled intent, out-of-range rates.
 5. Contradictions between modules, where one assumes pre-X values and another uses post-X values.

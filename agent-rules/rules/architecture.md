@@ -33,7 +33,7 @@ shared  →  domains  →  app
   features together in `app/`, or move the common code down into `shared/`.
 - **`shared/`** imports from nothing above it.
 
-The starter ESLint config enforces all three once you list your domains in `DOMAINS`.
+The starter ESLint config enforces all three. It reads the folder names under `src/domains/`, so a new feature folder is covered as soon as it exists.
 
 ## Where does new code go?
 

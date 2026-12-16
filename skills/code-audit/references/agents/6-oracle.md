@@ -1,6 +1,6 @@
 # Agent 6: Oracle / Gold-Standard Coverage (gated)
 
-> **ID prefix:** ORC · **Runs only when** the profile sets `agents.oracle: on`, or `auto` with finance signals detected. Otherwise it is skipped with one header line.
+> **ID prefix:** ORC · **Runs only when** the profile sets `agents.oracle: on`, or `auto` when recon finds finance signals, `layout.engineDirs`, or a filled-in *Critical outputs* section. Otherwise it is skipped with one header line.
 > **Reads:** `global-rules.md`, repo profile, pack `agent-6.md` if any
 
 ## Mission

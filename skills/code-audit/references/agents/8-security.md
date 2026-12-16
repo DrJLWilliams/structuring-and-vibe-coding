@@ -28,7 +28,7 @@ The profile's `securityProfile` sets the default. Record the profile used in `ru
    - If Docker or the images are missing, mark the step **`UNAVAILABLE`** loudly in the full report and the history row, then continue.
    - **Never `docker pull` without asking.**
 6. **Model pinning.** Dispatch every hunter, critic and verifier with `Agent(subagent_type="general-purpose", model=<subagentModel>, …)`. Each result JSON carries a top-level `"model"` receipt, which the builders demand.
-7. **Concurrency.** No more than **20** subagents running at once, counting the main agents (1A–7) that are still running.
+7. **Concurrency.** No more than **20** subagents running at once, counting the main agents (1A–7, 10–12) that are still running.
 
 ## Steps
 

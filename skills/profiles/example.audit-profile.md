@@ -8,9 +8,13 @@ consolidateOn: subagent
 domainPacks: []
 
 agents:
-  domainCorrectness: auto     # Agents 2/6 run only if recon finds a calculation/finance core
+  domainCorrectness: auto     # Agents 2/6: run if recon finds finance signals, engineDirs, or Critical outputs
   oracle: auto
   security: on
+  guardrails: on              # Agent 10
+  requirements: auto          # Agent 11: runs when docs/plans, docs/requirements, PRD.md etc. exist
+  releaseReadiness: auto      # Agent 12: runs when there's a database, migrations or deploy config
+requirementsDocs: []          # e.g. [docs/plans, PRD.md]
 securityProfile: quick
 securityOutDir: ""
 

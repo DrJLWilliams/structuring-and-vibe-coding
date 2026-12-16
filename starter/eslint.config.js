@@ -13,15 +13,23 @@ import sonarjs from 'eslint-plugin-sonarjs'
 import tseslint from 'typescript-eslint'
 import prettierConfig from 'eslint-config-prettier'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import { existsSync, readdirSync } from 'node:fs'
 
 // ---------------------------------------------------------------------------
 // Architecture boundaries (bulletproof-react style: shared -> domains -> app).
-// List your feature folders under src/domains/ here. A domain may not import
-// another domain; shared code may not import domains or app; domains may not
-// import app. (Built from a list on purpose: one source of truth, not 12
-// copy-pasted blocks.)
+// A domain may not import another domain; shared code may not import domains
+// or app; domains may not import app. The domain list is read from the folders
+// under src/domains/, so a new feature folder is covered the moment it exists:
+// nobody has to remember to add it here. (Built from one list on purpose, not
+// 12 copy-pasted blocks.) Using src/features/ instead? Change DOMAINS_DIR and
+// the paths in the zones below.
 // ---------------------------------------------------------------------------
-const DOMAINS = [] // e.g. ['billing', 'projects', 'reports']
+const DOMAINS_DIR = 'src/domains'
+const DOMAINS = existsSync(DOMAINS_DIR)
+  ? readdirSync(DOMAINS_DIR, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+  : []
 
 const domainZones = [
   ...DOMAINS.map((name) => ({

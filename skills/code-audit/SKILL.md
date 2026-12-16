@@ -1,6 +1,6 @@
 ---
 name: code-audit
-description: Portable multi-agent code audit for any repo. It spawns parallel specialist auditors on a pinned model (Opus by default; configurable): structural checks 1A–1D, sequencing, invariants, test-suite honesty, adversarial scenarios, and the Cloudflare security audit. Domain-correctness and oracle agents switch on automatically for finance repos and skip quietly elsewhere. It consolidates everything into a ranked report, a fix plan and a history row. It can also export a two-part package for an external cross-model reviewer (ChatGPT etc., "Agent 9") and ingest that review back, reconciling it rather than appending it. Use when the user says "run an audit", "code audit", "audit my repo", "structural / logic / test / security / pre-merge audit", "run an audit with external review", "export the audit for ChatGPT", "ingest external review", or "fix the audit".
+description: Portable multi-agent code audit for any repo. It spawns parallel specialist auditors on a pinned model (Opus by default; configurable): structural checks 1A–1D, sequencing, invariants, test-suite honesty, adversarial scenarios, the Cloudflare security audit, guardrail and agent integrity, requirements compliance, and release readiness (data integrity, privacy, production). Business-rule correctness and oracle agents switch on automatically when the repo has calculation or business-rule code, and gated agents skip quietly when they don't apply. It consolidates everything into a ranked report, a fix plan and a history row. It can also export a two-part package for an external cross-model reviewer (ChatGPT etc., "Agent 9") and ingest that review back, reconciling it rather than appending it. Use when the user says "run an audit", "code audit", "audit my repo", "structural / logic / test / security / pre-merge audit", "run an audit with external review", "export the audit for ChatGPT", "ingest external review", or "fix the audit".
 ---
 
 # Code Audit (portable)
@@ -15,7 +15,8 @@ description: Portable multi-agent code audit for any repo. It spawns parallel sp
 2. **Pin the model on every dispatch.** Read `references/model-policy.md` before spawning anything. Every Agent call passes `model: <subagentModel>` (default `opus`; set `subagentModel` in your profile to change it). That covers:
    - 1A–1D;
    - 2 and 6 when enabled;
-   - 3, 4, 5 and 7;
+   - 3, 4, 5, 7 and 10;
+   - 11 and 12 when enabled;
    - each Agent 8 hunter and verifier;
    - each Agent 9 verifier and judge;
    - consolidation (it runs as a subagent).
@@ -39,21 +40,29 @@ description: Portable multi-agent code audit for any repo. It spawns parallel sp
 
 | User says | Mode | Agents |
 |---|---|---|
-| "run an audit", "code audit", "audit my repo" | **full** | 1A–1D, 2*, 3, 4, 5, 6*, 7, 8 (quick), consolidation |
+| "run an audit", "code audit", "audit my repo" | **full** | 1A–1D, 2*, 3, 4, 5, 6*, 7, 8 (quick), 10, 11*, 12*, consolidation |
 | "…with full security" / "…with deep security" | full | same; Agent 8 at `standard` / `deep` (say the cost first) |
 | "…with external review", "…with ChatGPT review" | full + **X9 export** | same, then consolidation marks the report PROVISIONAL and the Agent 9 export runs |
 | "run a structural audit" | structural | 1A–1D + scorecard (no FULL-AUDIT) |
 | "run a logic audit" | logic | 2*, 3, 4 + consolidation |
 | "run a test audit" | test | 5, 6* + consolidation |
 | "quick audit" | quick | 1A, 1B, 2* (or 3 when 2 is off) + consolidation |
-| "pre-merge audit" | pre-merge | 2*, 3, 4, 5. Correctness and regression risk only; focused report, no scorecard |
+| "pre-merge audit" | pre-merge | 2*, 3, 4, 5, 10, 11*. Correctness, regression and guardrail risk only; focused report, no scorecard |
+| "guardrail audit", "did the AI weaken anything" | guardrail | 10 + consolidation |
+| "release audit", "ready to ship?", "production readiness" | release | 10, 11*, 12 (forced on), 8 (quick) + consolidation |
 | "security audit" / "full security audit" / "deep security audit" | security | 8 only |
 | "export audit [run-id] for ChatGPT" / "export for external review" | **X9 export** | no new audit; see `references/agents/9-cross-model.md` |
 | "ingest external review" / "here's ChatGPT's review" (pasted text or a path) | **X9 ingest** | see `references/agents/9-cross-model.md` |
 | "fix the audit" (+ optional scope) | fix | `references/fix-protocol.md` |
 | "… on opus" / "… on sonnet" (suffix) | model override | same agents, with `subagentModel` overridden for this run and recorded |
 
-`*` = gated agents. Agent 2 (domain correctness) and Agent 6 (oracle) run only when the profile says `on`, or says `auto` and recon detects a finance or calculation-engine repo. Otherwise they are skipped with **one line** in the report header: `Agents 2/6 skipped: no finance signals (see run.json)`. No error, no empty section.
+`*` = gated agents. Each runs when the profile says `on`, or says `auto` and recon finds what it needs. Otherwise it is skipped with **one line** in the report header, never an error or an empty section:
+
+- **Agent 2** (business-rule correctness) and **Agent 6** (oracle): `auto` runs when recon detects finance signals, **or** the profile lists `layout.engineDirs`, **or** the profile's *Critical outputs* section is filled in. Any app with business rules (pricing, scheduling, eligibility, inventory, grading) qualifies, not only finance. Skip line: `Agents 2/6 skipped: no calculation or business-rule code identified (see run.json)`.
+- **Agent 11** (requirements): `auto` runs when written requirements exist (see its agent file). Skip line: `Agent 11 skipped: no written requirements found`.
+- **Agent 12** (release readiness): `auto` runs when recon finds a database, migrations or deploy config. Skip line: `Agent 12 skipped: no database or deploy config`.
+
+**Small projects:** set `agents.*: off` in the profile for anything that doesn't fit (a weekend tool doesn't need Agent 12). The audit is meant to be comprehensive but selectively enforced.
 
 ## Run protocol
 
@@ -118,7 +127,7 @@ Return your complete section as your final message (it is saved verbatim).
 
 - **Pack addenda** (file-name convention inside each pack folder):
   - `checks.md` → 1A, 1B, 1C and 1D;
-  - `agent-<N>.md` → agent N (2–7);
+  - `agent-<N>.md` → agent N (2–7, 10–12);
   - `security-*.md` / `security-units*.json` → Agent 8.
 
   Give each agent only its own addenda.
@@ -138,6 +147,9 @@ Return your complete section as your final message (it is saved verbatim).
 | 5 | `agents/5-test-suite.md` | full, test, pre-merge |
 | 6 | `agents/6-oracle.md` (gated) | full, test |
 | 7 | `agents/7-adversarial.md` | full |
+| 10 | `agents/10-guardrail-integrity.md` | full, pre-merge, guardrail, release |
+| 11 | `agents/11-requirements.md` (gated) | full, pre-merge, release |
+| 12 | `agents/12-release-readiness.md` (gated) | full, release |
 
 ### Step 2b: Agent 8, security (run by the orchestrator itself)
 
@@ -197,6 +209,8 @@ Follow `references/agents/9-cross-model.md` → *Export*. Run `scripts/xmodel/ex
 5. Missing invariants (top 5).
 6. Test blind spots (top 5).
 7. Oracle gaps (top 3, if Agent 6 ran).
+7b. Guardrails weaker than the baseline, or checking nothing (Agent 10).
+7c. Requirements not met (Agent 11, if it ran) and the release recommendation (Agent 12, if it ran).
 8. Fastest wins (top 5).
 9. Next actions (top 5).
 10. Security: counts, NEW/FIXED, top 5, urgent items, and what was skipped. Say so if it was UNAVAILABLE.

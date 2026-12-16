@@ -46,13 +46,20 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
    npx knip
    ```
 
-6. **Fill in `DOMAINS`** at the top of `eslint.config.js` once you have feature folders under `src/domains/`.
+6. **Domains are automatic.** `eslint.config.js` reads the folder names under `src/domains/`. If you use `src/features/`, change `DOMAINS_DIR` and the zone paths.
+7. **Approve install scripts.** `.npmrc` sets `strict-allow-scripts=true`, so the first `npm install` fails until you review packages that run install scripts: `npm approve-scripts --allow-scripts-pending` lists them, `npm approve-scripts <name>` approves one. Vite projects usually need `esbuild`.
 
 ## Adding this to an existing, messy repo
 
 Don't turn everything on as `error` on day one, or you'll be tempted to bypass the hook.
 Start with `max-lines` as `'warn'`, get the count, and ratchet it down. The rule of thumb that
-worked for us: the count can go down or stay flat in every commit, never up.
+worked for us: the count can go down or stay flat in every commit, never up. Write the starting counts
+in `docs/guardrail-baseline.md` so anyone (or any audit) can see whether they went up.
+
+**A file that should stay over 300 lines?** Occasionally a cohesive module is clearer in one file than
+split into five tangled ones. Allow it explicitly, with a reason and the human's OK, at the top of that
+file: `/* eslint-disable max-lines -- <reason>, approved by <name> <date> */`. Never as a blanket
+config change.
 
 ## Things that bit us
 

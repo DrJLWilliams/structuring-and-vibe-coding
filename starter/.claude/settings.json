@@ -13,7 +13,13 @@
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(printenv *)",
-      "Bash(env)"
+      "Bash(env)",
+      "Bash(git commit --no-verify *)",
+      "Bash(git commit -n *)",
+      "Bash(git push --no-verify *)",
+      "Bash(SKIP_DB_ADVISOR=*)",
+      "Bash(HUSKY=0 *)",
+      "Bash(npm * --dangerously-allow-all-scripts *)"
     ],
     "ask": [
       "Bash(git commit *)",
@@ -32,7 +38,22 @@
       "Bash(railway *)",
       "Bash(netlify *)",
       "Bash(curl *)",
-      "Bash(wget *)"
+      "Bash(wget *)",
+      "Bash(npm approve-scripts *)",
+      "Edit(eslint.config.js)",
+      "Edit(tsconfig*.json)",
+      "Edit(.husky/**)",
+      "Edit(.github/workflows/**)",
+      "Edit(.claude/settings.json)",
+      "Edit(.npmrc)",
+      "Edit(knip.json)",
+      "Edit(CLAUDE.md)",
+      "Edit(AGENTS.md)",
+      "Edit(.claude/rules/**)",
+      "Edit(vitest.config.*)"
     ]
+  },
+  "sandbox": {
+    "enabled": true
   }
 }

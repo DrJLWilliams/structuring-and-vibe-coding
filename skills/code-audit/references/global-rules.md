@@ -41,7 +41,7 @@ Anchor "Critical" to the profile's `## Critical outputs`. When that section is m
 ## Required finding format
 
 ```
-- **ID:** <PREFIX>-<NN>   (S1A..S1D, FC, SEQ, INV, TST, ORC, ADV; security uses Agent 8 fingerprints)
+- **ID:** <PREFIX>-<NN>   (S1A..S1D, FC, SEQ, INV, TST, ORC, ADV, GRD, REQ, REL; security uses Agent 8 fingerprints)
 - **Severity:** Critical / High / Medium / Low
 - **Confidence:** Confirmed / Likely / Possible
 - **Category:** <agent-specific>

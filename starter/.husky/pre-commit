@@ -36,18 +36,27 @@ step "3/4 Unit tests"
 npx vitest run --reporter=dot || fail "Unit tests failed." "Run: npx vitest run"
 
 # 4. Database security (Supabase): only when migration files are staged.
-#    Blocks on security ERRORS (most often a new table without Row Level Security);
-#    warnings are shown but don't block. Skips if Supabase isn't linked.
-#    Not using Supabase? Delete this block or swap in your database's equivalent.
+#    Applies pending migrations to your LOCAL Supabase stack (never the hosted project), then runs the
+#    security advisor against the result, so the check sees the migration you are committing.
+#    Blocks on security ERRORS (most often a new table without Row Level Security).
+#    If the check can't run (Docker or the local stack is down), the commit is BLOCKED as unverified:
+#    start the stack with `npx supabase start`, or, as a human decision, commit with SKIP_DB_ADVISOR=1.
+#    An AI assistant must never set SKIP_DB_ADVISOR itself.
+#    Needs Supabase CLI 3.x. Not using Supabase? Delete this block or swap in your database's equivalent.
 if git diff --cached --name-only -- 'supabase/migrations/*.sql' | grep -q .; then
   step "4/4 Supabase security advisor (migrations staged)"
-  if npx supabase db advisors --linked --type security --level error -o json > /tmp/sb-advisor.json 2>/dev/null; then
-    COUNT=$(node -e "try{console.log(JSON.parse(require('fs').readFileSync('/tmp/sb-advisor.json','utf8')).length)}catch{console.log(0)}")
-    [ "$COUNT" = "0" ] || fail "$COUNT Supabase security error(s)." \
-      "Run: npx supabase db advisors --linked --type security   (common fix: ALTER TABLE ... ENABLE ROW LEVEL SECURITY)"
-    echo "Supabase security advisor: 0 errors"
+  if [ "${SKIP_DB_ADVISOR:-}" = "1" ]; then
+    echo "WARNING: SKIP_DB_ADVISOR=1. The staged migration was NOT security-checked."
   else
-    echo "Supabase project not linked; skipping (run: npx supabase link)"
+    # Never print `supabase status` output: it includes local keys.
+    npx supabase status >/dev/null 2>&1 || fail "UNVERIFIED: the local Supabase stack isn't running." \
+      "Run: npx supabase start   (or, as a human decision: SKIP_DB_ADVISOR=1 git commit ...)"
+    npx supabase migration up >/dev/null 2>&1 || fail "A staged migration failed to apply locally." \
+      "Run: npx supabase migration up   and fix the SQL error it shows"
+    npx supabase db advisors --type security --level error --fail-on error || fail \
+      "Supabase security error(s) in the migrated local database." \
+      "Common fix: ALTER TABLE ... ENABLE ROW LEVEL SECURITY, then add policies"
+    echo "Supabase security advisor: 0 errors"
   fi
 fi
 

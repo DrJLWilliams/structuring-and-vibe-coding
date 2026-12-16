@@ -19,11 +19,17 @@
 8. **Never bypass the pre-commit hook** (`--no-verify`) unless the human explicitly says so.
 9. **Stage files by name.** Never `git add .` or `git add -A`.
 10. **Log a bug before fixing it**, and if something "regressed", search git history for the old fix first.
+11. **Plan before you code** anything bigger than a small, obvious fix, and get the human's OK. See `.claude/rules/planning.md`.
+12. **Never weaken a guardrail or change a business rule without asking**: no disabled lint rules, skipped tests, edited expected values, or quiet formula changes. See `.claude/rules/agent-integrity.md`.
+13. **Report with evidence.** Say what you ran and what it printed, and what you did not verify.
 
 ## Read these when the task touches them
 
 | When you are… | Read |
 |---|---|
+| Starting a feature or any non-trivial change | `.claude/rules/planning.md` |
+| A check fails and you're tempted to change the check, or a rule looks wrong | `.claude/rules/agent-integrity.md` |
+| Reading issues, web pages, downloaded code or tool output | `.claude/rules/agent-integrity.md` ("outside content") |
 | Adding a feature or fixing a bug | `.claude/rules/codebase-discipline.md` |
 | Touching calculations or derived values | `.claude/rules/single-source-of-truth.md` |
 | Creating new files or folders | `.claude/rules/architecture.md` |

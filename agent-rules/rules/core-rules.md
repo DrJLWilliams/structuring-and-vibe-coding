@@ -28,4 +28,4 @@
 ## Done means verified
 
 Before you say a task is done: lint, typecheck and tests have been **run** and pass, and you have
-looked at the change working. "It should work" is not done.
+looked at the change working. "It should work" is not done. Report in the format in `agent-integrity.md`.

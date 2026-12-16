@@ -20,9 +20,13 @@ consolidateOn: subagent             # subagent (pinned model) | session
 domainPacks: []                     # e.g. [mydomain]; looked up in .claude/audit/packs/<name>/ then $SKILL/packs/<name>/
 
 agents:
-  domainCorrectness: auto           # Agent 2: auto | on | off   (auto = finance signals detected)
+  domainCorrectness: auto           # Agent 2: auto | on | off   (auto = finance signals, engineDirs, or Critical outputs set)
   oracle: auto                      # Agent 6: auto | on | off
   security: on                      # Agent 8: on | off
+  guardrails: on                    # Agent 10: on | off
+  requirements: auto                # Agent 11: auto | on | off   (auto = written requirements found)
+  releaseReadiness: auto            # Agent 12: auto | on | off   (auto = database / migrations / deploy config found)
+requirementsDocs: []                # Agent 11 sources, e.g. [docs/plans, docs/requirements, PRD.md]
 securityProfile: quick              # quick | standard | deep (user wording overrides)
 securityOutDir: ""                  # "" = <reportDir>/security
 

@@ -27,14 +27,21 @@ findings into one ranked report, a fix plan, and a history row so you can track 
 | Agent | Looks at |
 |---|---|
 | 1A to 1D | 22 structural checks: lint, file size, `any` usage, cross-feature imports, circular deps (madge), copy-paste (jscpd), dead code, test coverage, license compliance |
-| 2 | Domain correctness (only for calculation-heavy apps) |
+| 2 | Business-rule correctness: calculations, pricing, scheduling, eligibility (when the app has such rules) |
 | 3 | Sequencing: does data flow through the steps in the right order? |
 | 4 | Invariants: things that must always be true |
 | 5 | Test honesty: "are my tests lying to me?" |
-| 6 | Oracle coverage: are results checked against an independent source? (calculation-heavy apps) |
+| 6 | Oracle coverage: are results checked against an independent source? (apps with business rules) |
 | 7 | Adversarial scenarios traced end to end |
 | 8 | Security, using Cloudflare's `security-audit` skill (MIT, vendored) |
 | 9 | Optional: export a package for a second AI model to review, then reconcile its findings |
+| 10 | Guardrail and agent integrity: did anyone (or any AI) weaken a lint rule, skip a test, loosen CI, or give the agent too much power? Also dependency policy |
+| 11 | Requirements compliance: does the code do what the plan and acceptance criteria say? (when written requirements exist) |
+| 12 | Release readiness: data integrity and recovery, privacy leaks, production readiness (when there's a database or deploy config) |
+
+Gated agents switch off on their own when they don't apply, and the audit profile can turn any of them
+off, so a weekend project doesn't get audited like a production SaaS. Extra modes: *"guardrail audit"*
+(Agent 10 only) and *"release audit"* (10, 11, 12 and a quick security pass before you ship).
 
 ### Requirements
 

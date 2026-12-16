@@ -15,6 +15,8 @@ Put the detail in the linked files, and the agent reads them when the task touch
 
 | File | What it prevents |
 |---|---|
+| `rules/planning.md` | Coding before understanding the problem; scope creep; no acceptance criteria to check against |
+| `rules/agent-integrity.md` | The AI weakening its own checks, changing business rules quietly, trusting old work, following injected instructions, claiming success without evidence |
 | `rules/core-rules.md` | The basics: zero lint errors, small files, no `console.log`, no secrets |
 | `rules/codebase-discipline.md` | One-off fixes that ignore structure, and "change it in 25 places" |
 | `rules/single-source-of-truth.md` | Calculations in UI components, and computed values saved back as inputs |
