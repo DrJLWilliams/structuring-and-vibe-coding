@@ -353,6 +353,9 @@ Ask the human if they want either Claude Code skill (see `skills/README.md`):
   a README line inviting users to audit it (see `docs/security.md` section 6).
 - `code-audit`: periodic multi-agent audit of their own repo (heavier; costs more to run).
 
+Not using Claude Code? Skip the skills and point the human at `docs/audit-prompts.md`: the same
+audits as copy-paste prompts for any AI tool.
+
 If yes, install it **for this project only** by default: copy the folder to
 `<target>/.claude/skills/<name>/`. Copy it to `~/.claude/skills/<name>/` (every project on this
 machine) only if the human asks for that by name. Either way, tell them the path you used.

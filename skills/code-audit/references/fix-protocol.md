@@ -13,10 +13,11 @@ This is an execution protocol, not an analysis. It is the **only** mode of this 
    - Use the newest `AUDIT-FIX-*.md` in the report dir. If an Agent 9 reconciliation ran, prefer the reconciled version: the same file, rewritten.
    - If there is none, use the newest `FULL-AUDIT-*.findings.json`, or the FAIL and WARN rows of the latest `AUDIT-*.md`.
    - Filter to the user's scope.
+5. **Review first, patch only approved findings.** Before editing anything, show the in-scope findings as a short list: ID, severity, one line on what is wrong, and the phase it falls in. Ask which IDs to fix. "All of phase 1", "everything except S1C-04" and "all" are fine answers. Fix only the IDs the user approved, and report every other one as skipped. If the user already named IDs or a phase in the trigger ("fix audit S1A-01, SEQ-03"), treat that as the approval and don't ask again.
 
 ## Three phases (finish each one before starting the next)
 
-### Phase 1: Mechanical (auto-fix, no confirmation)
+### Phase 1: Mechanical (auto-fix approved IDs, no further confirmation)
 - Unused or missing imports.
 - Debug logging routed through the repo's logger, when one exists.
 - Bare index keys replaced with keys that carry context.
@@ -28,7 +29,7 @@ This is an execution protocol, not an analysis. It is the **only** mode of this 
 
 After each file, run the repo's lint command on that file, and fix any new errors before moving on.
 
-### Phase 2: Logical (auto-fix unless ambiguous)
+### Phase 2: Logical (auto-fix approved IDs unless ambiguous)
 - `any` types whose correct type needs a check of the usage sites.
 - Cross-domain imports, resolved through the shared layer.
 - Logic-in-UI moved into the engine or controller.
@@ -64,7 +65,7 @@ List every skipped item at the end.
 ## Completion
 ```
 ## Audit Fix Summary
-- In scope: N · Fixed: N · Skipped (exception/INFO/scope): N · Awaiting structural approval: N
+- In scope: N · Approved: N · Fixed: N · Skipped (not approved/exception/INFO/scope): N · Awaiting structural approval: N
 - New lint errors introduced: 0 (verified with <command>)
 - Tests run: <command> → <result>
 - Changes are UNCOMMITTED (per repo git rules)

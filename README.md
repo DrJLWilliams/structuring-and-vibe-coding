@@ -27,6 +27,7 @@ production app with AI, generalized so you can drop them into your own project.
 | [`agent-rules/`](agent-rules/) | A `CLAUDE.md` / `AGENTS.md` template and short rule files your AI reads every session | ~15 minutes |
 | [`skills/repo-safety-audit/`](skills/repo-safety-audit/SKILL.md) | A Claude Code skill that vets someone else's repo, package or AI skill **before** you install or copy from it | 2 minutes |
 | [`skills/code-audit/`](skills/) | A multi-agent audit skill for Claude Code that scores your own repo and writes a fix plan | when you're ready |
+| [`docs/audit-prompts.md`](docs/audit-prompts.md) | The same audits as copy-paste prompts for Cursor, Copilot, Codex or ChatGPT, plus a fix prompt that only touches the findings you approve | 10-minute read |
 | [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) | Step-by-step install instructions written for your AI assistant to follow | point your AI at it |
 | [`docs/security.md`](docs/security.md) | The security layers in one place: agent permissions, secret scanning, supply chain, app-security rules, audits | 10-minute read |
 | [`docs/cross-model-review.md`](docs/cross-model-review.md) | How to have a second AI model review the first one's work, and why the disagreements are the point | 10-minute read |
