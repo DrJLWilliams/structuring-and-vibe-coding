@@ -83,7 +83,8 @@ The guardrails cover the whole life of a change, not just the moment code gets w
 
 ## Quick start
 
-**Let your AI do it (recommended).** In Claude Code, Cursor or Codex, inside your project, say:
+**Let your AI do it (recommended).** In Claude Code, Cursor, Codex or Copilot (agent mode), inside
+your project, say:
 
 > Read `SETUP-FOR-AI.md` from github.com/DrJLWilliams/structuring-and-vibe-coding and set it up in this repo.
 
@@ -109,6 +110,23 @@ you instead of upgrading it), and nothing is committed until you say so.
 The starter targets **TypeScript + React** (Vite or Next.js). The agent rules and the audit skills work
 with any stack. Adapting the hook to Python, Go or anything else is a matter of swapping the three
 commands it runs (linter, type checker, tests).
+
+### Using a browser builder (Lovable, Bolt, Replit, v0)?
+
+The full setup needs a local git repo, because the pre-commit and end-of-turn hooks run on your
+machine. A browser builder can't run those, but you can still get most of the benefit:
+
+1. **Give it the rules.** Paste [`agent-rules/CLAUDE.md`](agent-rules/CLAUDE.md) (the "Hard rules"
+   section) and the rule files that matter most to you, such as
+   [`architecture.md`](agent-rules/rules/architecture.md) and
+   [`single-source-of-truth.md`](agent-rules/rules/single-source-of-truth.md), into the tool's
+   project instructions or knowledge settings. The AI then follows the same structure and limits.
+2. **Let GitHub enforce them.** If your builder syncs to a GitHub repo, copy the workflows from
+   [`starter/.github/workflows/`](starter/.github/workflows/) plus `eslint.config.mjs` and the dev
+   dependencies into that repo. Every push then gets the lint, typecheck, test and secret checks, and
+   a red X tells you when the AI took a shortcut.
+3. **When the project gets serious,** clone it locally, open it in a coding agent, and run the full
+   setup above. That's when the hooks start catching problems before they're committed.
 
 ## How this guide is written
 
