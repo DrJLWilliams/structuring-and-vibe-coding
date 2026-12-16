@@ -26,7 +26,10 @@ The step-by-step version for an AI assistant is in
 2. Install the tools your preset uses, at pinned versions, and write the versions in your README.
 3. Baseline existing code: run `GUARDRAILS_ALL=1 sh .githooks/pre-commit` (what CI runs) and fix
    or baseline each failure until it passes.
-4. Turn the hook on: `git config core.hooksPath .githooks` (once per clone; tell collaborators).
+4. Check for existing hooks (`git config core.hooksPath`, `.git/hooks/`, `.pre-commit-config.yaml`,
+   `.husky/`), which the next step would silently turn off. Then turn the hook on yourself:
+   `git config core.hooksPath .githooks` (once per clone; tell collaborators). The AI is blocked
+   from running it.
 5. Prove it: `bash .githooks/check-guardrails.sh`. Every configured check should say PASS.
 
 Four knobs for real-world repos:
@@ -34,19 +37,22 @@ Four knobs for real-world repos:
 - **`INCLUDE_PATHS`** (in `guardrails.conf`): a regex of the paths to check, so forked or vendored
   code in the same repo is left alone.
 - **`.githooks/long-files.txt`**: files already over the line cap when you adopt this, one
-  `path lines` pair per line. They may shrink but not grow. Remove a line once the file is split.
+  `path lines` pair per line. A listed file can't grow past its number; lower the number as it
+  shrinks and remove the line once the file is split.
 - **`.githooks/complexity-baseline.txt`**: existing functions over the complexity limits, one
   `file:function` per line (lizard's whitelist). New functions are always checked. Shrink it as you
   refactor.
 - **`.githooks/guardrails.local.conf`**: per-machine settings such as a tool's full path (for
   example clang-format inside ufbt's toolchain on Windows). Add it to `.gitignore`.
 
-Build and tests only run when a source file is staged (or in CI), so docs-only commits stay fast.
-The end-of-turn hook does nothing when the AI didn't change a source file.
+Build and tests run when a source file or a build file (`BUILD_TRIGGERS`, e.g. `application.fam`,
+`CMakeLists.txt`) is staged, and always in CI, so docs-only commits stay fast. The hook blocks a
+partly staged file, since the checks read the working copy. The end-of-turn hook checks all
+uncommitted changes, not only the AI's, and does nothing when no source or build file changed.
 
 ## Firmware and hardware projects
 
-- **Hooks and CI build; they never flash.** Flashing, writing to a device, burning eFuses or
+- **Hooks and CI only build; flashing is left to you.** Flashing, writing to a device, burning eFuses or
   transmitting RF are human steps. Add a rule saying so to the project's `CLAUDE.md`.
 - `settings.json` denies the common flash commands (`ufbt launch`/`flash`, `idf.py flash`,
   `esptool write_flash`, `espefuse`, PlatformIO upload, `arduino-cli upload`, `hackrf_spiflash`).

@@ -69,7 +69,8 @@ What carries over **with edits**, whatever the language:
   - `security.md`: keep secrets, dependencies and supply chain; drop the web and database sections
     if the project has neither.
 - **For firmware, add this hard rule to `CLAUDE.md`:** *"Never flash, write to a device, burn fuses or
-  transmit RF yourself. Build only, then tell the human exactly what to flash and how to undo it."*
+  transmit RF yourself. Build only, then tell the human exactly what to flash, how to go back to the
+  previous version, and which steps can't be undone."*
 - `.gitattributes`, `docs/decisions/`, `docs/security-posture.md`, `.github/workflows/gitleaks.yml`,
   `.github/dependabot.yml` (keep only its `github-actions` entry unless the project uses npm), and the
   skills in Step 7. `repo-safety-audit` matters most here: run it on any third-party firmware, app or
@@ -107,7 +108,8 @@ What gets **rebuilt with the language's own tools**, from `starter/other-stacks/
    Use a path without spaces.
 5. **Baseline against what CI sees, not what's staged.** Run `GUARDRAILS_ALL=1 sh .githooks/pre-commit`
    and fix each existing failure the agreed way, or CI is red on its first push:
-   - files over 300 lines: add `path lines` to `.githooks/long-files.txt` (they may shrink, never grow);
+   - files over 300 lines: add `path lines` to `.githooks/long-files.txt` (they can't grow past
+     that number; lower it when the file shrinks);
    - functions over the complexity limits: add `file:function` lines to
      `.githooks/complexity-baseline.txt`;
    - unformatted files: ask the human. Recommended: one formatting-only commit before anything else.
@@ -116,15 +118,21 @@ What gets **rebuilt with the language's own tools**, from `starter/other-stacks/
      `.gitignore`, with the human's yes.
    Record each baseline and who approved it in `docs/guardrail-baseline.md`. Repeat until the
    `GUARDRAILS_ALL=1` run passes.
-6. Turn the hook on: `git config core.hooksPath .githooks`.
+6. **Hand the switch to the human.** First check for hooks the repo already has (`git config
+   core.hooksPath`, non-sample files in `.git/hooks/`, a `.pre-commit-config.yaml`, `.husky/`):
+   pointing git at `.githooks` silently turns those off. If there are any, stop and ask how to
+   combine them. Otherwise ask the human to run `git config core.hooksPath .githooks` themselves;
+   `settings.json` blocks the AI from changing it.
 7. Fill in the "Install tools" step in `ci.yml` with pinned versions (clang-format from PyPI at the
    same version as the local one, lizard and its dependencies in a requirements file) and set the
-   branch. For `ufbt`, which can't pin a firmware release by name, have CI fail if `ufbt status`
-   doesn't show the expected target.
+   branch. For `ufbt`, pin the SDK with `ufbt update --branch <release> --index-url <firmware's
+   update server>` and fail CI if `ufbt status version` isn't that release (the preset and `ci.yml`
+   show Momentum's).
 8. **Prove it:** `bash .githooks/check-guardrails.sh`. Every check that's configured must PASS; a
    SKIP means nothing is protecting that check yet, so report it. Then two blocked commits: an
    **unformatted** file (proves the format gate) and a **formatted file with a syntax error**
    (proves the build gate; an unformatted one stops at the format check before the build runs).
+   Also run `GUARDRAILS_ALL=1 sh .githooks/pre-commit` once more: it's what CI will run.
 
 **Windows:** run the hooks in **Git Bash**, not PowerShell's `bash` (often the WSL launcher). Mark the
 scripts executable for Mac and Linux teammates after `git add`:

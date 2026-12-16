@@ -22,16 +22,30 @@ max_lines_for() {
 }
 fail() { echo ""; echo "COMMIT BLOCKED: $1"; echo "$2"; echo ""; exit 1; }
 
-# Files with one of the configured extensions: staged ones (added, copied or modified; not
-# deleted), or every tracked one in CI.
+# Files with one of the configured extensions: staged ones (added, copied, modified or renamed),
+# or every tracked one in CI. INCLUDE_PATHS (a regex) limits checks to your own code, e.g. to skip
+# vendored or forked folders.
 PATTERN=$(printf '%s' "$SOURCE_EXT" | sed 's/ /|/g')
+in_scope() { grep -E "\.($PATTERN)\$" | { if [ -n "${INCLUDE_PATHS:-}" ]; then grep -E "$INCLUDE_PATHS"; else cat; fi; } || true; }
 if [ "${GUARDRAILS_ALL:-0}" = 1 ]; then
-  FILES=$(git ls-files | grep -E "\.($PATTERN)\$" || true); WHICH="tracked files"
+  FILES=$(git ls-files | in_scope); WHICH="tracked files"
+  # A wrong SOURCE_EXT or INCLUDE_PATHS would otherwise make CI "pass" while checking nothing.
+  [ -n "$FILES" ] || fail "No files match SOURCE_EXT='$SOURCE_EXT' and INCLUDE_PATHS='${INCLUDE_PATHS:-}'." \
+    "Fix .githooks/guardrails.conf; CI must check something."
+  BUILD_NEEDED=1
 else
-  FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E "\.($PATTERN)\$" || true); WHICH="staged files"
+  FILES=$(git diff --cached --name-only --diff-filter=ACMR | in_scope); WHICH="staged files"
+  # The checks read the working copy, but git commits the staged copy. If they differ, block.
+  PARTIAL=$(printf '%s\n' "$FILES" | while IFS= read -r f; do
+    [ -n "$f" ] && ! git diff --quiet -- "$f" && echo "$f"; done)
+  [ -z "$PARTIAL" ] || fail "These files have unstaged changes, so the checks can't see what you're committing:
+$PARTIAL" "Stage the whole file (git add <file>) or stash the rest (git stash push --keep-index)."
+  # Build and test when any source file changed (deletions too) or a build file changed.
+  ALL_STAGED=$(git diff --cached --name-only)
+  BUILD_NEEDED=0
+  if printf '%s\n' "$ALL_STAGED" | in_scope | grep -q . ; then BUILD_NEEDED=1; fi
+  if [ -n "${BUILD_TRIGGERS:-}" ] && printf '%s\n' "$ALL_STAGED" | grep -Eq "$BUILD_TRIGGERS"; then BUILD_NEEDED=1; fi
 fi
-# Only check your own code (e.g. skip vendored or forked folders): INCLUDE_PATHS is a regex.
-if [ -n "${INCLUDE_PATHS:-}" ]; then FILES=$(printf '%s\n' "$FILES" | grep -E "$INCLUDE_PATHS" || true); fi
 
 # A configured tool that isn't installed is a setup problem, not a code problem: say which.
 need_tool() { # $1 = command line
@@ -61,9 +75,10 @@ run_on_files "Format" "$FORMAT_CHECK"
 run_on_files "Static analysis" "$LINT"
 run_on_files "Complexity" "$COMPLEXITY"
 
-# Build and test only when source files changed (or in CI), so a docs-only commit stays fast.
-if [ -z "$FILES" ]; then
-  echo ""; echo "No source files to check. All checks passed."; exit 0
+# Build and test only when something they depend on changed (always in CI), so a docs-only
+# commit stays fast.
+if [ "$BUILD_NEEDED" = 0 ]; then
+  echo ""; echo "No source or build files changed. All checks passed."; exit 0
 fi
 if [ -n "$BUILD" ]; then
   step "Build: $BUILD"
