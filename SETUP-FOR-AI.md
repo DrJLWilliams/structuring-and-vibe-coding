@@ -15,6 +15,10 @@ stop and ask the human. Do not skip verification. Do not commit or push unless t
 - **Ratchet, don't break.** If the target repo is existing and messy, ask the human whether to start
   some rules as warnings (see Step 5). The goal is a passing hook today and a stricter one next week, not a wall of
   errors that teaches everyone to use `--no-verify`.
+- **Nothing runs automatically without a yes.** This setup can add three things that run on their
+  own: a git pre-commit hook, a Claude Code end-of-turn hook, and (optionally) skills. Hooks run with
+  the human's full access, outside any sandbox. Before Step 3, list each one, what it runs and when,
+  and get an explicit yes for each. Skip whatever they decline and record it in the hand-back.
 - **Stage by filename.** Never `git add .` or `git add -A`.
 - **Never print secrets.** Don't `cat` or `grep` any `.env` file. Check whether a variable is set, not its value.
 - **Report honestly.** If a step fails or you skip it, say so and say why.
@@ -57,23 +61,23 @@ complexity limits; one-way imports) to the project's own tools instead of copyin
 
 The install policy must be in force **before** this guide installs anything.
 
-**New or existing project?** If the target has **no lockfile** (`package-lock.json`) because it was
-just scaffolded, run the template's own install first so its packages get locked:
-
-```bash
-npm install
-```
-
-(Fresh templates often require versions released in the last few days, which the 7-day rule below
-would refuse. Once they're locked in `package-lock.json`, the rule no longer affects them.)
-
-Then, for **every** project:
-
 1. Check `npm -v`. The policy needs **11.16 or later**. If it's older, tell the human and suggest
-   `npm install -g npm@11` (or Node 24+). An option npm doesn't know is silently ignored, so don't
-   claim protection the installed npm can't give.
+   `npm install -g npm@11`. An option npm doesn't know is silently ignored, so don't claim
+   protection the installed npm can't give.
 2. Copy `starter/.npmrc` to the target root (if one exists, merge and show the human).
-3. Install the guardrail tools (npm shown; use the project's package manager):
+3. **Brand-new scaffold with no lockfile** (`package-lock.json`)? Lock the template's own packages
+   now, with the policy already in force except the age rule:
+
+   ```bash
+   npm install --min-release-age=0
+   ```
+
+   Fresh templates often require versions released in the last few days, which the 7-day rule
+   would refuse. This one command relaxes only that rule; install scripts still need approval and
+   git or tarball dependencies are still refused. Once the versions are in the lockfile, the age
+   rule no longer affects them. (For Next.js, scaffold with `create-next-app --skip-install` so this
+   is the first install.)
+4. Install the guardrail tools (npm shown; use the project's package manager):
 
 ```bash
 npm install -D eslint@10 @eslint/js@10 globals typescript-eslint \
@@ -111,6 +115,8 @@ Other cases:
 - **Next.js (create-next-app):** three differences, all tested on Next.js 16.5:
   - Add `@next/eslint-plugin-next` to the install. `eslint.config.mjs` turns on Next's
     `core-web-vitals` rules automatically when it finds a `next.config.*` file.
+  - Next.js generates some types (such as `LayoutProps`) only when it runs, so a fresh clone or CI
+    fails the typecheck. Set the `typecheck` script to `next typegen && tsc -b --noEmit`.
   - The template's `@types/node@^20` conflicts with Vitest (`ERESOLVE` on `@types/node`). Add
     `@types/node@^24` to the same install command.
   - The template ships its own `eslint.config.mjs` and the `eslint-config-next` package. If that
@@ -144,8 +150,11 @@ Copy from `starter/` into the target root, keeping folder structure:
   in `.husky/pre-commit`, and don't copy `db-check.yml`. If it does, make sure `supabase` (CLI 3.x) is a
   dev dependency so the hook and CI use the same version.
 - `.claude/hooks/end-of-turn-check.sh` runs when the AI finishes a turn: it lints the files it changed
-  and runs the typecheck, and sends the AI back to fix any errors before it reports "done". On macOS,
-  Linux and WSL run `chmod +x .claude/hooks/end-of-turn-check.sh`.
+  and runs the typecheck, and sends the AI back to fix any errors before it reports "done". It is
+  registered under `hooks.Stop` in `.claude/settings.json`. **Only with the human's yes** (see the
+  ground rules): if they decline, don't copy the script and remove the `hooks` block from
+  `settings.json`. On macOS, Linux and WSL run `chmod +x .claude/hooks/end-of-turn-check.sh`.
+- `.husky/pre-commit` runs on every `git commit` once Step 4 wires it in. Same rule: only with a yes.
 - **Native Windows** (tested with PowerShell 5.1 and Git for Windows):
   - Claude Code and Husky run hooks through **Git Bash**. Plain `bash` in PowerShell is often WSL's
     launcher instead, so don't use it to test the hooks; `npm run test:guardrails` finds Git Bash itself.
@@ -160,7 +169,8 @@ Copy from `starter/` into the target root, keeping folder structure:
 - Copy `docs/decisions/` (README and template) to `<target>/docs/decisions/`.
 - Copy `docs/security-posture-template.md` to `<target>/docs/security-posture.md` and fill in what
   you learned in Step 0. Mark anything you couldn't confirm as "unknown", not as protected.
-- `tsc -b --noEmit` also works on a single `tsconfig.json` such as Next.js's (tested). If the
+- `tsc -b --noEmit` also works on a single `tsconfig.json` such as Next.js's (tested; Next.js needs
+  `next typegen` first, see Step 2). If the
   project already has a different typecheck script, confirm it actually reports a deliberate type
   error (Step 6 does this for you).
 
@@ -224,7 +234,9 @@ Ask the human if they want either Claude Code skill (see `skills/README.md`):
   a README line inviting users to audit it (see `docs/security.md` section 6).
 - `code-audit`: periodic multi-agent audit of their own repo (heavier; costs more to run).
 
-If yes, copy the folder to `~/.claude/skills/<name>/`.
+If yes, install it **for this project only** by default: copy the folder to
+`<target>/.claude/skills/<name>/`. Copy it to `~/.claude/skills/<name>/` (every project on this
+machine) only if the human asks for that by name. Either way, tell them the path you used.
 
 ## Step 8: Hand back
 
@@ -233,9 +245,15 @@ Tell the human, in plain language:
 - what you installed and where;
 - what you changed from the defaults and why (rules downgraded to warnings, Jest kept, etc.);
 - the counts from Step 5 and the results from Step 6;
-- whether the Claude Code sandbox can run here: it works on macOS, Linux and WSL2, not on native
-  Windows. On native Windows, say plainly that `"sandbox": {"enabled": true}` gives no protection there
-  and suggest working from WSL2;
+- whether the Claude Code sandbox is actually running: ask the human to type `/status` in Claude
+  Code and look for a **Sandbox not running** line. It works on macOS, Linux (with `bubblewrap` and
+  `socat`) and WSL2, not on native Windows. Where it can't start, Claude Code **silently runs commands
+  unsandboxed**. On native Windows, say plainly that `"sandbox": {"enabled": true}` gives no
+  protection there; the permission rules, hooks, CI and npm policy still apply. Suggest WSL2 for the
+  sandbox. On macOS, Linux and WSL2, suggest adding `"sandbox": {"failIfUnavailable": true}` to
+  `~/.claude/settings.json` so Claude Code refuses to start rather than run unsandboxed. That is a
+  personal setting: don't put it in the project's file, or it would stop teammates on native
+  Windows from starting Claude Code at all;
 - any gaps you couldn't close (old npm, TypeScript 7, a kept Biome/oxlint setup), in plain words;
 - the files ready to commit, staged by name, and a suggested commit message.
 

@@ -31,8 +31,8 @@ jobs:
       # If THIS step fails, the check could not run (a broken migration or a Docker problem):
       # that is "unverified", not "insecure". Fix the migration error it prints.
       - name: Build a clean database from the committed migrations
-        run: npx supabase db start
+        run: npx --no -- supabase db start
       # If THIS step fails, the database works but has security errors (most often a table
       # without Row Level Security). Fix: ALTER TABLE ... ENABLE ROW LEVEL SECURITY, then add policies.
       - name: Security advisor (fails on errors)
-        run: npx supabase db advisors --type security --level error --fail-on error
+        run: npx --no -- supabase db advisors --type security --level error --fail-on error

@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
+      - name: Upgrade npm (the .npmrc policy needs 11.16+)
+        run: npm install -g npm@11
       - run: npm ci
-      - run: npx knip --reporter compact
+      - run: npx --no -- knip --reporter compact
         continue-on-error: true

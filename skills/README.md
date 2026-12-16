@@ -1,6 +1,10 @@
 # Skills
 
-Two Claude Code skills. Install either by copying its folder to `~/.claude/skills/`.
+Two Claude Code skills. Install either by copying its folder into **one project's**
+`.claude/skills/` (recommended: it only affects that repo), or into `~/.claude/skills/` if you
+deliberately want it in every project on your machine. A skill is instructions plus scripts that
+Claude can run, so audit any skill you didn't write before installing it (that's what
+`repo-safety-audit` is for).
 
 | Skill | Use it when |
 |---|---|
@@ -14,7 +18,8 @@ malicious or obfuscated code, credential theft, data exfiltration, destructive s
 injection and supply-chain risks, then gives a GO / CAUTION / NO-GO verdict with evidence.
 
 ```bash
-cp -r skills/repo-safety-audit ~/.claude/skills/repo-safety-audit
+# from your project's root; use ~/.claude/skills/ instead for every project
+cp -r <path-to-this-guide>/skills/repo-safety-audit .claude/skills/repo-safety-audit
 ```
 
 Then ask: *"Is https://github.com/someone/something safe to install?"* or *"Audit this repo before we borrow from it."*
@@ -48,14 +53,23 @@ off, so a weekend project doesn't get audited like a production SaaS. Extra mode
 - Claude Code (CLI or desktop) with subagents
 - Node 18+ and git
 - Docker for the full security step (it degrades to "unavailable" without it)
+- What it writes: its reports go in your repo's report folder; the security step keeps its scratch
+  files in `~/security-audit-skill/<repo>/` (outside your repo, on purpose, so audited code can't
+  touch them). Set `SA_RUN_BASE` to use another folder, and delete it whenever you like.
+- What it downloads: four measuring tools (cloc, madge, jscpd, license-checker) at exact versions
+  through `npx`. It asks you once before downloading any your project doesn't already have; to skip
+  the download entirely, add them as dev dependencies so your lockfile and `.npmrc` cover them. The
+  security step uses the Docker images `node:20` and a Supabase Postgres image if you already have
+  them, and never pulls an image without asking. It doesn't change your code unless you say
+  "fix the audit".
 - Plan for the cost: a full run spawns 10+ agents. Start with `"run a structural audit"` or `"quick audit"`.
 
 ### Install
 
 ```bash
-# user-level, so it works in every repo
-cp -r skills/code-audit ~/.claude/skills/code-audit
-node ~/.claude/skills/code-audit/scripts/security/check-upstream.cjs   # should print COMPATIBLE
+# from your project's root; use ~/.claude/skills/ instead for every project
+cp -r <path-to-this-guide>/skills/code-audit .claude/skills/code-audit
+node .claude/skills/code-audit/scripts/security/check-upstream.cjs   # should print COMPATIBLE
 ```
 
 Optionally copy `profiles/example.audit-profile.md` to `<your repo>/.claude/audit-profile.md` and fill it in.

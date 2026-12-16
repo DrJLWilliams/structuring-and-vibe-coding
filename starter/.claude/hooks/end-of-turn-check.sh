@@ -18,7 +18,7 @@ CHANGED=$( { git diff --name-only HEAD -- src 2>/dev/null; git ls-files --others
 [ -z "$CHANGED" ] && exit 0
 
 PROBLEMS=""
-LINT=$(printf '%s\n' "$CHANGED" | xargs npx eslint --quiet 2>&1) || PROBLEMS+=$'ESLint errors:\n'"$(printf '%s' "$LINT" | head -40)"$'\n\n'
+LINT=$(printf '%s\n' "$CHANGED" | xargs npx --no -- eslint --quiet 2>&1) || PROBLEMS+=$'ESLint errors:\n'"$(printf '%s' "$LINT" | head -40)"$'\n\n'
 TYPES=$(npm run --silent typecheck 2>&1) || PROBLEMS+=$'TypeScript errors:\n'"$(printf '%s' "$TYPES" | head -40)"$'\n'
 
 if [ -n "$PROBLEMS" ]; then

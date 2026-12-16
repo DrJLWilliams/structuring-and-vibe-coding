@@ -30,9 +30,9 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
 ## Install (about 10 minutes)
 
 1. **Supply-chain policy first.** Check `npm -v` is 11.16 or later (`npm install -g npm@11` if not).
-   Brand-new project with no `package-lock.json` yet? Run `npm install` once so the template's own
-   packages get locked (fresh templates often need versions from the last few days, which the 7-day
-   rule refuses). Then copy `.npmrc` into your repo root.
+   Copy `.npmrc` into your repo root. Brand-new project with no `package-lock.json` yet? Run
+   `npm install --min-release-age=0` once: it locks the template's own packages (fresh templates often
+   need versions from the last few days) with every other rule still on.
 2. **Install the tools:**
 
    ```bash
@@ -56,6 +56,7 @@ All GitHub Actions are pinned to a commit SHA, not a tag, so a hijacked tag can'
    > **Next.js:** also add `@next/eslint-plugin-next @types/node@^24` (the template's `@types/node@^20`
    > conflicts with Vitest). Replace the template's `eslint.config.mjs` with this one and
    > `npm uninstall eslint-config-next`; this config turns on Next's rules when it sees `next.config.*`.
+   > Set the `typecheck` script to `next typegen && tsc -b --noEmit` (Next generates some types at run time).
    > In `knip.json`, delete the `entry` and `ignoreDependencies` lines and add `css` to `project` if you use Tailwind. Details in [`../SETUP-FOR-AI.md`](../SETUP-FOR-AI.md) Step 2.
 
 3. **Copy the other files** in this folder into your repo root (keep the folder structure).

@@ -29,11 +29,11 @@ jobs:
       - name: Guardrail self-test (do the checks below actually check anything?)
         run: npm run test:guardrails
       - name: Lint
-        run: npx eslint . --quiet
+        run: npx --no -- eslint . --quiet
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests
-        run: npx vitest run --passWithNoTests
+        run: npx --no -- vitest run --passWithNoTests
       - name: Build
         run: npm run build
       # Blocks on high or critical advisories in the packages your users actually run.

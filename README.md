@@ -20,6 +20,7 @@ production app with AI, generalized so you can drop them into your own project.
 | [`skills/code-audit/`](skills/) | A multi-agent audit skill for Claude Code that scores your own repo and writes a fix plan | when you're ready |
 | [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) | Step-by-step install instructions written for your AI assistant to follow | point your AI at it |
 | [`docs/security.md`](docs/security.md) | The security layers in one place: agent permissions, secret scanning, supply chain, app-security rules, audits | 10-minute read |
+| [`docs/cross-model-review.md`](docs/cross-model-review.md) | How to have a second AI model review the first one's work, and why the disagreements are the point | 10-minute read |
 | [`docs/decisions/`](docs/decisions/) | A template for architecture decision records, so later sessions know why things are the way they are | as needed |
 | [`docs/lessons.md`](docs/lessons.md) | The real incidents behind each rule | 5-minute read |
 
@@ -76,7 +77,7 @@ The guardrails cover the whole life of a change, not just the moment code gets w
 | 1. Strategize | What are we building, and how will we know it's right? | [`planning.md`](agent-rules/rules/planning.md): problem, acceptance criteria, scope, impact, rollback |
 | 2. Architect | Where does it go, and what did we decide? | [bulletproof-react layout](agent-rules/rules/architecture.md), [`single-source-of-truth.md`](agent-rules/rules/single-source-of-truth.md), [decision records](docs/decisions/) |
 | 3. Build | How does the AI write it without making a mess? | [`CLAUDE.md` rules](agent-rules/), [`agent-integrity.md`](agent-rules/rules/agent-integrity.md), [`security.md`](agent-rules/rules/security.md), the [starter](starter/) lint rules and permissions |
-| 4. Verify | Does it work, and is it honest? | Pre-commit hook, CI, and the [`code-audit`](skills/) agents for correctness, tests, guardrails and requirements |
+| 4. Verify | Does it work, and is it honest? | Pre-commit hook, CI, the [`code-audit`](skills/) agents for correctness, tests, guardrails and requirements, and a [second model's review](docs/cross-model-review.md) for anything expensive to get wrong |
 | 5. Release | Is it safe to ship and to undo? | `code-audit` *"release audit"*: data integrity, privacy, production readiness, security |
 | 6. Maintain | Is it staying healthy? | Periodic audits and their history, Dependabot, Knip, [`repo-safety-audit`](skills/repo-safety-audit/SKILL.md) before adding anything new |
 
@@ -89,6 +90,15 @@ The guardrails cover the whole life of a change, not just the moment code gets w
 [`SETUP-FOR-AI.md`](SETUP-FOR-AI.md) walks the assistant through inspecting your repo, installing
 everything, proving each guardrail actually fails when it should, and reporting back before any
 commit. It's plain English, so you can follow along.
+
+**What it changes, and what it asks you first.** The setup adds config files and dev dependencies to
+your project. Three things would run on their own, so the assistant must list each one and get your
+yes before installing it: a **git pre-commit hook** (runs lint, typecheck and tests on every commit),
+a **Claude Code end-of-turn hook** (lints and typechecks when the AI says it's done), and the optional
+**audit skills** (installed into your project's `.claude/skills/` unless you ask for every project).
+Hooks run with your own access, outside any sandbox, so read them first: they're short shell scripts
+in [`starter/`](starter/). The assistant installs nothing machine-wide (if your npm is too old, it tells
+you instead of upgrading it), and nothing is committed until you say so.
 
 **Or do it by hand:**
 
@@ -117,6 +127,9 @@ says "stop and ask".
 4. **Ratchet, don't revolt.** On an existing repo, start rules as warnings and drive the count down.
    A wall of errors on day one just teaches everyone to use `--no-verify`.
 5. **Verify, don't trust.** "Done" means lint, types and tests were run and the change was seen working.
+6. **Let two models argue.** For work that's expensive to get wrong, a second AI from another vendor
+   reviews it, the first one challenges the review, and tests and you settle it. See
+   [`docs/cross-model-review.md`](docs/cross-model-review.md).
 
 ## Contributing
 
@@ -124,7 +137,7 @@ Issues and pull requests are welcome, especially guardrails for other stacks and
 wrong without one. Please keep examples free of real company names, keys and internal URLs.
 
 Changed something in `starter/`? Run `tools/try-starter.sh`: it installs the starter into a brand-new
-Vite app exactly as `SETUP-FOR-AI.md` describes and runs the guardrail self-test. CI runs it on every
+Vite app (or Next.js app, with `TEMPLATE=next`) exactly as `SETUP-FOR-AI.md` describes and runs the guardrail self-test. CI runs it on every
 change and weekly, so new releases of Vite, ESLint, TypeScript or npm can't quietly break the guide.
 
 ## License

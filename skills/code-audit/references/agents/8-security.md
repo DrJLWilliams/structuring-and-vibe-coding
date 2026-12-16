@@ -50,7 +50,7 @@ node "$SKILL/scripts/security/check-upstream.cjs"   # vendored skill still has t
 ```bash
 PROJECT=<profile.project or repo folder name>
 export SA_REPO="$REPO"                                          # Git Bash on Windows: scripts normalize to D:/ form
-export SA_RUN="$HOME/security-audit-skill/$PROJECT/$RUN"        # OUTSIDE the repo, per the skill's write-isolation rule
+export SA_RUN="${SA_RUN_BASE:-$HOME/security-audit-skill}/$PROJECT/$RUN"   # OUTSIDE the repo (write isolation); the human can set SA_RUN_BASE
 export SA_SKILL="$SKILL/vendor/security-audit"
 export SA_PROFILE=quick                                         # or standard / deep
 export SA_MIGRATIONS="<layout.migrationsDir>"                   # e.g. supabase/migrations

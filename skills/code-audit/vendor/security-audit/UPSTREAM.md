@@ -12,7 +12,7 @@
 
 ## How to update
 
-Run this from Git Bash. `$SKILL` is the installed code-audit folder, e.g. `~/.claude/skills/code-audit`. The steps compare first and copy only after you have reviewed the diff.
+Run this from Git Bash. `$SKILL` is the installed code-audit folder, e.g. `.claude/skills/code-audit` in your project, or `~/.claude/skills/code-audit`. The steps compare first and copy only after you have reviewed the diff.
 
 ```bash
 T=$(mktemp -d) && git clone https://github.com/cloudflare/security-audit-skill.git "$T/sas" \

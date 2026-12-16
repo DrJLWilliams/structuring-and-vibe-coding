@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Maintainer check: install the starter kit into a brand-new Vite (default) or Next.js app,
+# Maintainer check (not part of adopting the guide): install the starter kit into a brand-new Vite (default) or Next.js app,
 # exactly as SETUP-FOR-AI.md describes, and run the guardrail self-test.
 # Run it after changing anything in starter/, and CI runs it weekly so upstream releases
 # (Vite, ESLint, TypeScript, npm) can't silently break the guide.
@@ -14,9 +14,10 @@ echo "Guide: $GUIDE"; echo "App:   $APP ($TEMPLATE)"; echo "node $(node -v), npm
 commit() { git -c user.email=ci@example.com -c user.name=ci commit -qm "$1"; }
 
 cd "$WORK"
+# @latest on purpose: this check exists to catch new template releases breaking the guide.
 if [ "$TEMPLATE" = next ]; then
   npx --yes create-next-app@latest sample-app --ts --app --src-dir --eslint --tailwind \
-    --use-npm --import-alias '@/*' --yes >/dev/null
+    --use-npm --import-alias '@/*' --skip-install --yes >/dev/null
 else
   npm create vite@latest sample-app -- --template react-ts --no-interactive >/dev/null
 fi
@@ -39,8 +40,8 @@ for f in $(grep -o '`[^`]*\.md`' CLAUDE.md | tr -d '`' | sort -u); do
 done
 
 # Step 2: lock the template's packages, then the supply-chain policy, then the tools
-[ -f package-lock.json ] || npm install --silent
 cp "$GUIDE"/starter/.npmrc .
+[ -f package-lock.json ] || npm install --silent --min-release-age=0   # SETUP Step 2.3
 if [ -f .oxlintrc.json ]; then npm uninstall --silent oxlint; rm .oxlintrc.json; fi
 TS_PIN=""
 if node -e 'process.exit(/^[~^]?7\./.test(require("./package.json").devDependencies.typescript||"")?0:1)'; then
@@ -66,6 +67,7 @@ node -e '
 const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json"));
 const f=JSON.parse(fs.readFileSync(process.argv[1]));
 for (const [k,v] of Object.entries(f.scripts)) p.scripts[k]=v;
+if (p.dependencies?.next) p.scripts.typecheck="next typegen && "+p.scripts.typecheck;
 p["lint-staged"]=f["lint-staged"];fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")' "$GUIDE/starter/package.fragment.json"
 sed -i.bak '/^# >>> SUPABASE/,/^# <<< SUPABASE/d' .husky/pre-commit && rm .husky/pre-commit.bak
 if [ "$TEMPLATE" = next ]; then   # Next's plugin finds the routes; Tailwind lives in .css

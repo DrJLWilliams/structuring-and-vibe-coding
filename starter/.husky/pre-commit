@@ -6,6 +6,8 @@
 # often, the fix is the code, not the hook.
 
 set -u
+# `npx --no --` runs only tools installed in this project; it never downloads one on the fly.
+# The `--` matters: without it, npx swallows some flags (like --quiet) instead of passing them on.
 
 step() {
   echo ""
@@ -22,7 +24,7 @@ fail() {
 
 # 1. Lint + format only the files you staged (fast). Config: "lint-staged" in package.json.
 step "Lint: ESLint + Prettier on staged files"
-npx lint-staged || fail "ESLint errors in staged files." "Fix them, or try: npx eslint <file> --fix"
+npx --no -- lint-staged || fail "ESLint errors in staged files." "Fix them, or try: npx eslint <file> --fix"
 
 # 2. Typecheck the whole project. Test runners strip types, so type errors
 #    would otherwise slip through and only fail later in CI.
@@ -33,7 +35,7 @@ npm run --silent typecheck || fail "TypeScript errors." "Run: npm run typecheck"
 
 # 3. Unit tests. Keep this suite fast (seconds, not minutes) so nobody is tempted to skip it.
 step "Tests: unit tests"
-npx vitest run --reporter=dot --passWithNoTests || fail "Unit tests failed." "Run: npx vitest run"
+npx --no -- vitest run --reporter=dot --passWithNoTests || fail "Unit tests failed." "Run: npx vitest run"
 
 # >>> SUPABASE (delete from here to "<<< SUPABASE" if you don't use Supabase)
 # 4. Database security (Supabase): only when migration files are staged.
@@ -53,11 +55,11 @@ if git diff --cached --name-only -- 'supabase/migrations/*.sql' | grep -q .; the
     echo "WARNING: SKIP_DB_ADVISOR=1. The staged migration was NOT security-checked."
   else
     # Never print `supabase status` output: it includes local keys.
-    npx supabase status >/dev/null 2>&1 || fail "UNVERIFIED: the local Supabase stack isn't running." \
+    npx --no -- supabase status >/dev/null 2>&1 || fail "UNVERIFIED: the local Supabase stack isn't running." \
       "Run: npx supabase start   (or, as a human decision: SKIP_DB_ADVISOR=1 git commit ...)"
-    npx supabase migration up >/dev/null 2>&1 || fail "A staged migration failed to apply locally." \
+    npx --no -- supabase migration up >/dev/null 2>&1 || fail "A staged migration failed to apply locally." \
       "Run: npx supabase migration up   and fix the SQL error it shows"
-    npx supabase db advisors --type security --level error --fail-on error || fail \
+    npx --no -- supabase db advisors --type security --level error --fail-on error || fail \
       "Supabase security error(s) in the migrated local database." \
       "Common fix: ALTER TABLE ... ENABLE ROW LEVEL SECURITY, then add policies"
     echo "Supabase security advisor: 0 errors"

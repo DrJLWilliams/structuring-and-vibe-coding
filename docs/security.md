@@ -34,7 +34,7 @@ leak: a secret printed into the session transcript.
 Claude Code checks every tool call against `.claude/settings.json`: **deny** first, then **ask**,
 then **allow**. The starter file:
 
-- **denies** reading `.env*` (except `.env.example`), `*.pem`, `*.key`, `~/.ssh`, `~/.aws` and
+- **denies** reading `.env*` (this also covers `.env.example`: permission rules have no "except"), `*.pem`, `*.key`, `~/.ssh`, `~/.aws` and
   `~/.npmrc`; denies `git push --force`, `printenv` and `env`; and denies every way of skipping
   the hook (`--no-verify`, `HUSKY=0`, `SKIP_DB_ADVISOR`);
 - **asks** before `git commit`, `git push`, `git reset --hard`, `git clean`, `rm -rf`,
@@ -45,8 +45,17 @@ then **allow**. The starter file:
   [`agent-integrity.md`](../agent-rules/rules/agent-integrity.md));
 - **runs an end-of-turn check** (a `Stop` hook): when the AI says it's finished, the files it changed
   are linted and the project is typechecked, and any error sends it back to work;
-- **turns on the Bash sandbox** (`"sandbox": {"enabled": true}`) on macOS, Linux and WSL2, which
-  isolates commands' filesystem and network access. It isn't available on native Windows; use WSL2.
+- **turns on the Bash sandbox** (`"sandbox": {"enabled": true}`), which limits where the AI's shell
+  commands can write and which hosts they can reach. Three honest limits:
+  - It runs on macOS, Linux (needs `bubblewrap` and `socat`) and WSL2, **not on native Windows**.
+    Where it can't start, Claude Code runs commands unsandboxed without stopping you. Type `/status`
+    to check for a **Sandbox not running** line. On macOS, Linux and WSL2, add
+    `"sandbox": {"failIfUnavailable": true}` to your own `~/.claude/settings.json` to make that a hard
+    stop. On native Windows, use WSL2 if you want the sandbox; everything else in this guide still works.
+  - Claude's file tools (Read, Edit, Write) and **hooks** (including this guide's own) run outside the
+    sandbox, with your access. That's why the setup asks before installing any hook.
+  - Anthropic says plainly that it [isn't a security boundary](https://code.claude.com/docs/en/sandboxing):
+    a command can be retried outside it with your approval. Treat it as a seatbelt, not a vault.
 
 Rules are a safety net, not a sandbox. A determined command can still find another route, which is
 why the other layers exist. If you use another assistant, set up its equivalent (most have an

@@ -18,7 +18,7 @@ Resolve these from the profile `layout`, falling back to recon. Run every comman
 | `$MAXLINES` | `thresholds.maxFileLines` | `300` |
 | `$TSGLOB` | `-g '*.{ts,tsx}'` (or `-g '*.{js,jsx,ts,tsx,mjs,cjs}'` in JS-only repos) | |
 
-**Tooling.** Prefer `rg`. If it's missing, use the Grep tool or `grep -rn`. Don't use `rg --type tsx`: that isn't a built-in ripgrep type, and the original spec's use of it could error. Use `$TSGLOB` instead. `npx` tools (madge, jscpd, license-checker) may be unavailable offline. Then mark the sub-check `UNAVAILABLE (reason)` and keep going.
+**Tooling.** Prefer `rg`. If it's missing, use the Grep tool or `grep -rn`. Don't use `rg --type tsx`: that isn't a built-in ripgrep type, and the original spec's use of it could error. Use `$TSGLOB` instead. Outside tools (cloc, madge, jscpd, license-checker) run through `npx` **at the exact versions shown**, so the audit never downloads whatever happens to be newest. If the repo has a tool as a dev dependency, run it with `npx --no -- <tool>` instead. **Before the first download in a run, ask the human once**, naming the tools and versions; if they decline, mark those sub-checks `UNAVAILABLE (download declined)`. Don't drop or loosen the version. To upgrade one, change it here deliberately (vet the new version with `repo-safety-audit` first). If the target repo already has the tool as a dev dependency, its own version is fine. A tool that can't run (offline, blocked by the repo's `.npmrc`) marks the sub-check `UNAVAILABLE (reason)`; keep going.
 
 ## Applicability
 
@@ -29,7 +29,7 @@ Statuses are **PASS** (0 violations, or within documented exceptions), **FAIL**,
 ## Codebase overview (1B runs this first)
 
 ```bash
-npx cloc $SRC $SERVER <migrationsDir> --exclude-dir=node_modules,dist,build,.next,coverage   # "Code" = primary LOC
+npx --yes -- cloc@2.12.0-cloc $SRC $SERVER <migrationsDir> --exclude-dir=node_modules,dist,build,.next,coverage   # "Code" = primary LOC
 # source files by main language, e.g.:
 rg --files $SRC $TSGLOB | wc -l
 [ -n "$DOMAINS" ] && ls -d $DOMAINS/*/ | wc -l
@@ -122,7 +122,7 @@ rg --files $DOMAINS | rg '/components/(use[A-Z]\w*\.(ts|tsx)|[^/]*[Hh]elpers?[^/
 ```
 
 ### Check 14: Circular dependencies. Applies: JS/TS
-`npx madge --circular --extensions ts,tsx $SRC`. If madge fails, report `UNAVAILABLE`. List each chain.
+`npx --yes -- madge@8.0.0 --circular --extensions ts,tsx $SRC`. If madge fails, report `UNAVAILABLE`. List each chain.
 
 ### Check 15: ESLint errors. Applies: ESLint config present
 Run `commands.lint`, or `npx eslint $SRC`, with `--format json`, and sum `errorCount` and `warningCount`. If it takes longer than about 2 minutes, narrow the scope and say so. Report errors, warnings and the top 5 files.
@@ -131,10 +131,10 @@ Run `commands.lint`, or `npx eslint $SRC`, with `--format json`, and sum `errorC
 Count each marker separately in non-test source.
 
 ### Check 17: Dead files (orphans). Applies: JS/TS. INFO
-`npx madge --orphans --extensions ts,tsx $SRC`. Exclude tests, `.d.ts` files, barrels, entry files and framework-routed files (Next.js `app/**/page.tsx`, `layout.tsx`, `route.ts`, …).
+`npx --yes -- madge@8.0.0 --orphans --extensions ts,tsx $SRC`. Exclude tests, `.d.ts` files, barrels, entry files and framework-routed files (Next.js `app/**/page.tsx`, `layout.tsx`, `route.ts`, …).
 
 ### Check 18: DRY violations. Applies: always (18a is JS/TS)
-- **18a:** `npx jscpd $SRC --min-lines 25 --min-tokens 50 --reporters console --ignore "**/node_modules/**,**/*.test.*,**/*.spec.*,**/*.d.ts"`. Thresholds come from the profile `jscpdClones`; the default is 0 PASS, 1–5 WARN, 6+ FAIL.
+- **18a:** `npx --yes -- jscpd@5.4.3 $SRC --min-lines 25 --min-tokens 50 --reporters console --ignore "**/node_modules/**,**/*.test.*,**/*.spec.*,**/*.d.ts"`. Thresholds come from the profile `jscpdClones`; the default is 0 PASS, 1–5 WARN, 6+ FAIL.
 - **18b:** the same exported helper name defined in 2 or more non-test files:
   `rg "export (function|const) (\w+)" $SRC $TSGLOB -g '!*.test.*' -o -r '$2' | sort | uniq -c | awk '$1>1'`. Inspect each one; only real duplicates count.
 - **18c:** duplicated formatting helpers, such as currency, percent or date formatters implemented locally in 2 or more places.
@@ -169,7 +169,7 @@ Only flag cases where a shared utility really exists. Name it in the finding.
 ### Check 22: License compliance. Applies: always
 - **22a:** a root `LICENSE` file exists.
 - **22b:** the `package.json` `license` field, or the language equivalent.
-- **22c:** copyleft dependencies: `npx license-checker --production --excludePrivatePackages --summary`, falling back to scanning `node_modules/*/package.json`.
+- **22c:** copyleft dependencies: `npx --yes -- license-checker@25.0.1 --production --excludePrivatePackages --summary`, falling back to scanning `node_modules/*/package.json`.
 
 Scoring depends on `license.expected`:
 - **Proprietary (`UNLICENSED`):** PASS needs a LICENSE file, a matching field and zero copyleft (GPL, AGPL, LGPL, SSPL, EUPL) production deps. A missing file or field is WARN; any copyleft dep is FAIL.

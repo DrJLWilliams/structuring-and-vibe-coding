@@ -75,7 +75,7 @@ cleanup()
 
 // ---------- 3. Tests catch a wrong value ---------------------------------------------------
 write(`src/${TAG}/wrong.test.ts`, `import { expect, test } from 'vitest'\n\ntest('${TAG}', () => {\n  expect(1 + 1).toBe(3)\n})\n`)
-const vt = spawnSync('npx', ['vitest', 'run', `src/${TAG}`], { encoding: 'utf8', shell: process.platform === 'win32' })
+const vt = spawnSync('npx', ['--no', '--', 'vitest', 'run', `src/${TAG}`], { encoding: 'utf8', shell: process.platform === 'win32' })
 record('Unit tests catch a wrong value', vt.status !== 0, vt.status === 0 ? 'failing test did not fail the run' : '')
 cleanup()
 
