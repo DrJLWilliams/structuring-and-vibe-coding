@@ -18,7 +18,8 @@ tests; CI runs both weekly.
 | `.github/workflows/gitleaks.yml` | Fails a push or PR that contains a secret |
 | `.github/workflows/knip.yml` | Dead-code report on every PR (non-blocking) |
 | `.github/workflows/db-check.yml` | Supabase only: builds a clean database from your committed migrations in CI and runs the security advisor (the authoritative check; the hook's local one is a fast preview) |
-| `scripts/test-guardrails.mjs` | `npm run test:guardrails`: proves every guardrail actually fires, using throwaway files. Run it after any upgrade; CI runs it on every push |
+| `scripts/test-guardrails.mjs` | `npm run test:guardrails`: proves every guardrail actually fires, by running it on the bad example. Run it after any upgrade; CI runs it on every push |
+| [`examples/bad/`](examples/bad/) | Code that's wrong on purpose. Each file must be rejected by one guardrail, or `npm run test:guardrails` fails. The files end in `.txt`, so your normal lint, typecheck, tests and build skip them |
 | `scripts/audit-gate.mjs` | The CI dependency audit: blocks high/critical advisories in production packages unless `audit-exceptions.json` has a dated, approved, unexpired exception |
 | `.github/dependabot.yml` | Weekly grouped updates for npm packages and the SHA-pinned GitHub Actions |
 | `.npmrc` | Supply-chain policy: skip package versions under 7 days old, registry-only dependencies, reviewed install scripts (npm 11.16+) |

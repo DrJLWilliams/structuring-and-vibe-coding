@@ -1,0 +1,2 @@
+// Not bad itself: the wrong import in billing needs something real to import.
+export const appName = 'Example'

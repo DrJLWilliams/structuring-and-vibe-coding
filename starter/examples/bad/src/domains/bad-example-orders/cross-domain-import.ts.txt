@@ -1,0 +1,5 @@
+// BAD ON PURPOSE. ESLint (import-x/no-restricted-paths) must reject this file.
+// Orders reaches into billing. Code both need belongs in src/shared/.
+import { taxRate } from '../bad-example-billing/tax-rate'
+
+export const orderTax = (total: number) => total * taxRate

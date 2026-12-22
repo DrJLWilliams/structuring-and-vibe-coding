@@ -1,0 +1,2 @@
+// Not bad itself: the wrong imports in the other files need something real to import.
+export const taxRate = 0.08

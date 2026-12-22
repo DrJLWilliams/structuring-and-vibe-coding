@@ -1,0 +1,9 @@
+// BAD ON PURPOSE. ESLint (@eslint-react/dom-no-unsafe-target-blank) must reject this file.
+// A new-tab link without rel="noreferrer".
+export function UnsafeLink() {
+  return (
+    <a href="https://example.com" target="_blank">
+      Example site
+    </a>
+  )
+}

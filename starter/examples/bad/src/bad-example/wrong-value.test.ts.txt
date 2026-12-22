@@ -1,0 +1,7 @@
+// BAD ON PURPOSE. The test run (vitest) must reject this file.
+// The expected value is wrong, so this test has to fail.
+import { expect, test } from 'vitest'
+
+test('bad-example', () => {
+  expect(1 + 1).toBe(3)
+})

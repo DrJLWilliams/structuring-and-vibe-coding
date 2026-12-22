@@ -1,0 +1,13 @@
+// BAD ON PURPOSE. ESLint (sonarjs/no-identical-functions, a warning) must reject this file.
+// The same function twice under two names. The next fix will only reach one of them.
+export function orderTotal(price: number) {
+  const subtotal = price * 2
+  const withFee = subtotal + 1
+  return withFee * 3
+}
+
+export function invoiceTotal(price: number) {
+  const subtotal = price * 2
+  const withFee = subtotal + 1
+  return withFee * 3
+}

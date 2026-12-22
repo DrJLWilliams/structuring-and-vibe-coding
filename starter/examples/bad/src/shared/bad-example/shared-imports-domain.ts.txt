@@ -1,0 +1,5 @@
+// BAD ON PURPOSE. ESLint (import-x/no-restricted-paths) must reject this file.
+// Shared code depends on one feature, so every feature now depends on it too.
+import { taxRate } from '../../domains/bad-example-billing/tax-rate'
+
+export const addTax = (total: number) => total * (1 + taxRate)

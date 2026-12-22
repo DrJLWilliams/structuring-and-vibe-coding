@@ -244,7 +244,12 @@ Copy from `starter/` into the target root, keeping folder structure:
 `.husky/pre-commit`, `.gitattributes`, `eslint.config.mjs`, `.prettierrc`, `knip.json`, `.github/workflows/ci.yml`,
 `.github/workflows/gitleaks.yml`, `.github/workflows/knip.yml`, `.github/dependabot.yml`,
 `.github/workflows/db-check.yml` (Supabase only), `.claude/settings.json`,
-`.claude/hooks/end-of-turn-check.sh`, `scripts/test-guardrails.mjs`, `scripts/audit-gate.mjs`.
+`.claude/hooks/end-of-turn-check.sh`, `scripts/test-guardrails.mjs`, `scripts/audit-gate.mjs`,
+and the whole `examples/bad/` folder.
+
+- **`examples/bad/` is wrong on purpose.** The self-test in Step 6 needs every file in it. Copy it
+  unchanged, keep the `.txt` endings (they keep lint, typecheck, tests and the build from seeing it),
+  and never "fix" it.
 
 - **Existing file with the same name:** show the human both versions and ask before replacing.
 - Merge `starter/package.fragment.json` into the target's `package.json` (`scripts` and
@@ -329,10 +334,10 @@ A guardrail that has never failed hasn't been tested. Run the self-test:
 npm run test:guardrails
 ```
 
-It writes throwaway files under `src/`, checks that each guardrail fires (three import boundaries,
+It copies the bad example from `examples/bad/` into throwaway folders under `src/`, checks that each guardrail fires (three import boundaries,
 the 300-line cap, hook rules, missing keys, unsafe links, accessibility, duplicate code, complexity,
 typecheck, tests, LF line endings on the hook scripts, the end-of-turn hook, and that npm is really
-enforcing `.npmrc`), then deletes them. Every line must say PASS. On native Windows, the end-of-turn
+enforcing `.npmrc`), then deletes the copies. Every line must say PASS. On native Windows, the end-of-turn
 hook check needs Git for Windows; it SKIPs if Git Bash can't be found. A FAIL means that guardrail is configured but not working: fix it, don't
 skip it. If a boundary test fails, the import resolver isn't resolving the project's files or aliases.
 

@@ -76,6 +76,8 @@ if [ "$TEMPLATE" = next ]; then   # Next's plugin finds the routes; Tailwind liv
 fi
 chmod +x .husky/pre-commit .claude/hooks/end-of-turn-check.sh
 
+mkdir -p examples && cp -R "$GUIDE/starter/examples/bad" examples/
+
 # Step 4: hook
 npm run --silent prepare
 
@@ -90,6 +92,22 @@ npx knip
 
 # Step 6: prove it
 npm run --silent test:guardrails
+
+# Prove the self-test itself: switch a guardrail off and it must fail on that guardrail's line.
+must_notice() {   # must_notice <file> <sed edit that breaks a guardrail> <line that must say FAIL>
+  cp "$1" "$1.keep"
+  sed -i.bak "$2" "$1" && rm "$1.bak"
+  if cmp -s "$1" "$1.keep"; then echo "FAIL: the edit '$2' changed nothing in $1"; exit 1; fi
+  OUT=$(npm run --silent test:guardrails 2>&1) && { echo "FAIL: the self-test passed with '$3' switched off"; exit 1; }
+  grep -q "^FAIL  $3" <<< "$OUT" || { echo "FAIL: the self-test didn't name '$3':"; echo "$OUT"; exit 1; }
+  mv "$1.keep" "$1"
+  echo "OK    self-test notices when this stops firing: $3"
+}
+must_notice eslint.config.mjs "s/'max-lines': \\['error'/'max-lines': ['off'/" 'File over 300 lines is blocked'
+must_notice eslint.config.mjs '/import-x\/resolver-next/d' 'Cross-domain import is blocked'   # rule still on, checks nothing
+must_notice package.json 's/tsc -b --noEmit/tsc --version/' 'Typecheck catches a type error'
+[ -z "$(git status --porcelain src/ | grep __guardrail_test__ || true)" ] || { echo "FAIL: the self-test left files in src/"; exit 1; }
+
 node scripts/audit-gate.mjs
 git add -A && commit "guardrails"
 echo 'export const bad: number = "x"' > src/bad.ts && git add src/bad.ts
