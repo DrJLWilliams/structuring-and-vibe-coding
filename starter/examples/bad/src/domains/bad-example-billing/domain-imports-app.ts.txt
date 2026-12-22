@@ -1,0 +1,5 @@
+// BAD ON PURPOSE. ESLint (import-x/no-restricted-paths) must reject this file.
+// A feature reaches up into the app layer. Imports only flow shared -> domains -> app.
+import { appName } from '../../app/bad-example/app-value'
+
+export const invoiceTitle = `${appName} invoice`

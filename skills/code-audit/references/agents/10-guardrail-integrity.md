@@ -82,7 +82,8 @@ config exists.
 | **Exempted** | Deliberately turned off, with a recorded reason and approver |
 
 If the repo has `scripts/test-guardrails.mjs`, run `npm run test:guardrails` (it only writes and
-deletes throwaway files under `src/`) and use its PASS/FAIL lines as evidence.
+deletes throwaway files under `src/`) and use its PASS/FAIL lines as evidence. Code under
+`examples/bad/` is wrong on purpose: it's the self-test's input, so don't report it.
 
 ## Ignore
 - Code quality inside product files (agents 1A–1D).

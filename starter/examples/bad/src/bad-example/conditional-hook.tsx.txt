@@ -1,0 +1,11 @@
+// BAD ON PURPOSE. ESLint (react-hooks/rules-of-hooks) must reject this file.
+// The hook only runs sometimes, so React loses track of its state.
+import { useState } from 'react'
+
+export function ConditionalHook({ on }: { on: boolean }) {
+  if (on) {
+    const [count] = useState(0)
+    return <p>{count}</p>
+  }
+  return null
+}

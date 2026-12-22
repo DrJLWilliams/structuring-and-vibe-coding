@@ -1,0 +1,21 @@
+// BAD ON PURPOSE. ESLint (complexity, a warning) must reject this file.
+// 17 paths through one function. The limit is 15.
+export function shippingZone(code: number) {
+  if (code === 1) return 10
+  if (code === 2) return 20
+  if (code === 3) return 30
+  if (code === 4) return 40
+  if (code === 5) return 50
+  if (code === 6) return 60
+  if (code === 7) return 70
+  if (code === 8) return 80
+  if (code === 9) return 90
+  if (code === 10) return 100
+  if (code === 11) return 110
+  if (code === 12) return 120
+  if (code === 13) return 130
+  if (code === 14) return 140
+  if (code === 15) return 150
+  if (code === 16) return 160
+  return 0
+}

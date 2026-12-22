@@ -1,82 +1,102 @@
 #!/usr/bin/env node
 // Guardrail self-test: proves each guardrail actually fires, instead of trusting the config.
 // Run from the project root:  npm run test:guardrails
-// It writes throwaway fixture files under src/, checks each one, and always deletes them.
+// The bad code is in examples/bad/, so you can read exactly what each guardrail must reject. This script
+// copies it to throwaway folders under src/, checks that each file is rejected, and always deletes the copies.
 // Re-run it after upgrading ESLint, TypeScript, Vitest, npm or Node, or after editing any guardrail.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { ESLint } from 'eslint'
 
 const TAG = '__guardrail_test__'
-const created = []
 const results = []
 const write = (path, text) => {
   mkdirSync(join(path, '..'), { recursive: true })
   writeFileSync(path, text)
-  created.push(path)
 }
 const record = (name, ok, detail = '') => results.push({ name, ok, detail })
 const cleanup = () => {
-  for (const dir of [`src/domains/${TAG}a`, `src/domains/${TAG}b`, `src/shared/${TAG}`, `src/app/${TAG}`, `src/${TAG}`]) {
+  for (const dir of [`src/domains/${TAG}-orders`, `src/domains/${TAG}-billing`, `src/shared/${TAG}`, `src/app/${TAG}`, `src/${TAG}`]) {
     rmSync(dir, { recursive: true, force: true })
   }
 }
 process.on('exit', cleanup)
 
-// ---------- Fixtures ------------------------------------------------------------------------
-const longFile = Array.from({ length: 320 }, (_, i) => `export const value${i} = ${i}`).join('\n') + '\n'
-const fixtures = [
-  // [name, path, content, expectation, rule]
-  ['Cross-domain import is blocked', `src/domains/${TAG}a/a.ts`, `import { b } from '../${TAG}b/b'\n\nexport const a = b\n`, 'error', 'import-x/no-restricted-paths'],
-  ['Shared importing a domain is blocked', `src/shared/${TAG}/s.ts`, `import { b } from '../../domains/${TAG}b/b'\n\nexport const s = b\n`, 'error', 'import-x/no-restricted-paths'],
-  ['Domain importing app is blocked', `src/domains/${TAG}b/c.ts`, `import { appValue } from '../../app/${TAG}/app'\n\nexport const c = appValue\n`, 'error', 'import-x/no-restricted-paths'],
-  ['File over 300 lines is blocked', `src/${TAG}/long.ts`, longFile, 'error', 'max-lines'],
-  ['Hook called conditionally is blocked', `src/${TAG}/hook.tsx`,
-    `import { useState } from 'react'\n\nexport function Bad({ on }: { on: boolean }) {\n  if (on) {\n    const [v] = useState(0)\n    return <p>{v}</p>\n  }\n  return null\n}\n`, 'error', 'react-hooks/rules-of-hooks'],
-  ['List item without a key is blocked', `src/${TAG}/list.tsx`,
-    `export function List({ items }: { items: string[] }) {\n  return <ul>{items.map((i) => <li>{i}</li>)}</ul>\n}\n`, 'error', '@eslint-react/no-missing-key'],
-  ['target=_blank without rel is blocked', `src/${TAG}/link.tsx`,
-    `export function L() {\n  return <a href="https://example.com" target="_blank">Example site</a>\n}\n`, 'error', '@eslint-react/dom-no-unsafe-target-blank'],
-  ['Accessibility issue is reported', `src/${TAG}/img.tsx`, `export function I() {\n  return <img src="/x.png" />\n}\n`, 'warn', 'jsx-a11y-x/alt-text'],
-  ['Copy-pasted function is reported', `src/${TAG}/dup.ts`,
-    `export function one(x: number) {\n  const y = x * 2\n  const z = y + 1\n  return z * 3\n}\nexport function two(x: number) {\n  const y = x * 2\n  const z = y + 1\n  return z * 3\n}\n`, 'warn', 'sonarjs/no-identical-functions'],
-  ['Overly complex function is reported', `src/${TAG}/complex.ts`,
-    `export function c(a: number) {\n${Array.from({ length: 16 }, (_, i) => `  if (a === ${i}) return ${i}`).join('\n')}\n  return -1\n}\n`, 'warn', 'complexity'],
-  ['A clean file passes', `src/${TAG}/ok.ts`, `export const ok = 1\n`, 'clean', null],
+// ---------- The bad example -----------------------------------------------------------------
+// Files end in .txt so that ESLint, TypeScript, Vitest, Knip and your build never see them where they
+// are. Folders named "bad-example" are renamed to TAG when copied, so cleanup can't touch your code.
+const BAD_DIR = 'examples/bad/src'
+const lintExamples = [
+  // [name, file, expectation, rule]
+  ['Cross-domain import is blocked', 'domains/bad-example-orders/cross-domain-import.ts', 'error', 'import-x/no-restricted-paths'],
+  ['Shared importing a domain is blocked', 'shared/bad-example/shared-imports-domain.ts', 'error', 'import-x/no-restricted-paths'],
+  ['Domain importing app is blocked', 'domains/bad-example-billing/domain-imports-app.ts', 'error', 'import-x/no-restricted-paths'],
+  ['File over 300 lines is blocked', 'bad-example/oversized-file.ts', 'error', 'max-lines'],
+  ['Hook called conditionally is blocked', 'bad-example/conditional-hook.tsx', 'error', 'react-hooks/rules-of-hooks'],
+  ['List item without a key is blocked', 'bad-example/missing-key.tsx', 'error', '@eslint-react/no-missing-key'],
+  ['target=_blank without rel is blocked', 'bad-example/unsafe-link.tsx', 'error', '@eslint-react/dom-no-unsafe-target-blank'],
+  ['Accessibility issue is reported', 'bad-example/image-without-alt.tsx', 'warn', 'jsx-a11y-x/alt-text'],
+  ['Copy-pasted function is reported', 'bad-example/copy-pasted-function.ts', 'warn', 'sonarjs/no-identical-functions'],
+  ['Overly complex function is reported', 'bad-example/too-complex.ts', 'warn', 'complexity'],
 ]
+const TYPE_ERROR = 'bad-example/type-error.ts'
+const WRONG_VALUE = 'bad-example/wrong-value.test.ts'
+// Not bad themselves: the import examples need something real to import.
+const supportFiles = ['domains/bad-example-billing/tax-rate.ts', 'app/bad-example/app-value.ts']
 
-// Support files the import fixtures point at.
-write(`src/domains/${TAG}b/b.ts`, `export const b = 1\n`)
-write(`src/app/${TAG}/app.ts`, `export const appValue = 1\n`)
-for (const [, path, content] of fixtures) write(path, content)
+const retag = (text) => text.replaceAll('bad-example', TAG)
+const target = (file) => `src/${retag(file)}`
+const copyExample = (file) => write(target(file), retag(readFileSync(`${BAD_DIR}/${file}.txt`, 'utf8')))
 
-// ---------- 1. ESLint fixtures --------------------------------------------------------------
+// Every example must be checked and every check must have its example. Otherwise deleting a file, or
+// adding one that nothing checks, would quietly shrink this test.
+const listed = [...lintExamples.map(([, file]) => file), TYPE_ERROR, WRONG_VALUE, ...supportFiles].map((f) => `${f}.txt`)
+const onDisk = existsSync(BAD_DIR)
+  ? readdirSync(BAD_DIR, { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile() && !e.name.startsWith('.')) // skip .DS_Store and friends
+      .map((e) => relative(BAD_DIR, join(e.parentPath, e.name)).replaceAll('\\', '/'))
+  : []
+const missing = listed.filter((f) => !onDisk.includes(f))
+const unchecked = onDisk.filter((f) => !listed.includes(f))
+if (missing.length) {
+  console.log(`FAIL  The bad example is incomplete. Missing from ${BAD_DIR}/: ${missing.join(', ')}`)
+  console.log('      Copy the whole examples/bad/ folder from the guide\'s starter/.')
+  process.exit(1)
+}
+record('Every bad example file has a check', unchecked.length === 0, `nothing checks ${unchecked.join(', ')}: add it to this script`)
+
+for (const file of [...supportFiles, ...lintExamples.map(([, f]) => f)]) copyExample(file)
+const CLEAN = `src/${TAG}/ok.ts`
+write(CLEAN, `export const ok = 1\n`)
+
+// ---------- 1. ESLint examples --------------------------------------------------------------
 const eslint = new ESLint()
-for (const [name, path, , expect, rule] of fixtures) {
-  const [res] = await eslint.lintFiles([path])
+for (const [name, file, expect, rule] of lintExamples) {
+  const [res] = await eslint.lintFiles([target(file)])
   const msgs = res.messages
-  if (expect === 'clean') {
-    const errs = msgs.filter((m) => m.severity === 2)
-    record(name, errs.length === 0, errs.map((m) => m.ruleId).join(', '))
-    continue
-  }
   const hit = msgs.find((m) => m.ruleId === rule)
   const sevOk = hit && (expect === 'error' ? hit.severity === 2 : hit.severity >= 1)
   record(name, Boolean(sevOk), hit ? `${rule} severity ${hit.severity}` : `${rule} did not fire (got: ${msgs.map((m) => m.ruleId).join(', ') || 'nothing'})`)
 }
+// The other direction: a rule that rejects everything would pass the checks above.
+const [clean] = await eslint.lintFiles([CLEAN])
+const cleanErrors = clean.messages.filter((m) => m.severity === 2)
+record('A clean file passes', cleanErrors.length === 0, cleanErrors.map((m) => m.ruleId).join(', '))
 cleanup()
 
 // ---------- 2. Typecheck catches a type error ----------------------------------------------
-write(`src/${TAG}/types.ts`, `export const bad: number = 'not a number'\n`)
+copyExample(TYPE_ERROR)
 const tc = spawnSync('npm', ['run', '--silent', 'typecheck'], { encoding: 'utf8', shell: process.platform === 'win32' })
 record('Typecheck catches a type error', tc.status !== 0 && /TS2322/.test(tc.stdout + tc.stderr), tc.status === 0 ? 'typecheck passed with a type error: it is checking nothing' : '')
 cleanup()
 
 // ---------- 3. Tests catch a wrong value ---------------------------------------------------
-write(`src/${TAG}/wrong.test.ts`, `import { expect, test } from 'vitest'\n\ntest('${TAG}', () => {\n  expect(1 + 1).toBe(3)\n})\n`)
+copyExample(WRONG_VALUE)
 const vt = spawnSync('npx', ['--no', '--', 'vitest', 'run', `src/${TAG}`], { encoding: 'utf8', shell: process.platform === 'win32' })
-record('Unit tests catch a wrong value', vt.status !== 0, vt.status === 0 ? 'failing test did not fail the run' : '')
+// Check for the assertion itself: Vitest also exits 1 when it finds no test files at all.
+const assertionFailed = vt.status !== 0 && /expected 2 to be 3/.test(vt.stdout + vt.stderr)
+record('Unit tests catch a wrong value', assertionFailed, vt.status === 0 ? 'failing test did not fail the run' : 'the run failed, but not because of the wrong value: did the test run?')
 cleanup()
 
 // ---------- 4. End-of-turn hook sends the AI back on errors --------------------------------
@@ -95,7 +115,7 @@ const crlf = ['.husky/pre-commit', hook].filter((f) => existsSync(f) && readFile
 record('Hook scripts use LF line endings', crlf.length === 0, crlf.length ? `CRLF in ${crlf.join(', ')}: add .gitattributes, then re-checkout` : '')
 const bash = findBash()
 if (existsSync(hook) && bash) {
-  write(`src/${TAG}/hookcheck.ts`, `export const bad: number = 'x'\n`)
+  copyExample(TYPE_ERROR)
   const env = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd() }
   const h = spawnSync(bash, [hook], { input: '{"stop_hook_active":false}', encoding: 'utf8', env })
   record('End-of-turn hook blocks on errors', h.status === 2, `exit ${h.status}`)

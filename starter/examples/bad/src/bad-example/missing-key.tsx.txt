@@ -1,0 +1,11 @@
+// BAD ON PURPOSE. ESLint (@eslint-react/no-missing-key) must reject this file.
+// List items have no key, so React can mix up rows when the list changes.
+export function MissingKey({ items }: { items: string[] }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <li>{item}</li>
+      ))}
+    </ul>
+  )
+}

@@ -1,0 +1,3 @@
+// BAD ON PURPOSE. The typecheck (npm run typecheck), and the end-of-turn hook, must reject this file.
+// Text where a number belongs.
+export const price: number = 'not a number'

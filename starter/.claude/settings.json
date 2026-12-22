@@ -56,7 +56,8 @@
       "Edit(audit-exceptions.json)",
       "Edit(docs/guardrail-baseline.md)",
       "Edit(scripts/test-guardrails.mjs)",
-      "Edit(scripts/audit-gate.mjs)"
+      "Edit(scripts/audit-gate.mjs)",
+      "Edit(examples/bad/**)"
     ]
   },
   "sandbox": {

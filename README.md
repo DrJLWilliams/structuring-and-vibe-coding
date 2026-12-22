@@ -73,7 +73,7 @@ read bulletproof-react's own [project structure guide](https://github.com/alan22
 | Shipping an app nobody can verify | Publish the source, run the repo auditor on it yourself, and invite users to do the same | `docs/security.md` section 6 |
 | Missing auth, cross-user data leaks, injection | App-security baseline the AI reads, plus a periodic deep audit | `agent-rules/rules/security.md` + `skills/code-audit/` Agent 8 |
 | The AI reading `.env` or force-pushing | Claude Code deny/ask permission rules | `starter/.claude/settings.json` |
-| Guardrails that silently check nothing | A self-test that proves every guardrail fires, run at setup and in CI | `starter/scripts/test-guardrails.mjs` (`npm run test:guardrails`) |
+| Guardrails that silently check nothing | A [bad example](starter/examples/bad/) every guardrail must reject, and a self-test that fails if one gets through, run at setup and in CI | `starter/examples/bad/` + `starter/scripts/test-guardrails.mjs` (`npm run test:guardrails`) |
 | Dead code piling up | Knip report on every PR | `starter/knip.json` |
 | Fixes that vanish | Stage by filename, check git history before re-solving | `agent-rules/rules/git-discipline.md` |
 | The same bug fixed twice | Log it first, look for the shared root cause | `agent-rules/rules/bug-intake.md` |

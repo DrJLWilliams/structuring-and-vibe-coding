@@ -1,0 +1,5 @@
+// BAD ON PURPOSE. ESLint (jsx-a11y-x/alt-text, a warning) must reject this file.
+// A screen reader has nothing to say about this image.
+export function ImageWithoutAlt() {
+  return <img src="/chart.png" />
+}
